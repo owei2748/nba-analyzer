@@ -35,6 +35,35 @@ ABBR_MAP = {
     "UTA": "爵士", "UTAH": "爵士", "WSH": "巫師", "WAS": "巫師"
 }
 
+# 球星後備關鍵字：避免傷停太久被 ESPN 資格篩掉
+STAR_KEYWORDS = [
+    "Banchero", "Franz Wagner", "Moe Wagner", "Suggs", "Carter", "Bane",
+    "Mitchell", "Mobley", "Allen", "Harden", "Garland", "Thomas",
+    "Sengun", "Durant", "Thompson", "Şengün",
+    "Wembanyama", "Fox", "Harper", "Castle", "Johnson", "Vassell",
+    "Doncic", "Reaves", "James", "Ayton", "Knecht",
+    "Jokic", "Murray", "Gordon", "Braun", "Johnson", "Watson",
+    "SGA", "Gilgeous-Alexander", "Chet", "Holmgren", "Williams",
+    "Tatum", "Brown", "White", "Pritchard", "Holiday", "Porzingis",
+    "Brunson", "Towns", "Anunoby", "Bridges", "Hart",
+    "Curry", "Butler", "Green", "Kuminga", "Moody",
+    "Edwards", "Gobert", "Randle", "McDaniels", "Conley",
+    "LeBron", "Doncic", "Reaves", "Hachimura",
+    "Giannis", "Lillard", "Portis", "Kuzma", "Turner",
+    "Kawhi", "George", "Harden", "Zubac", "Powell",
+    "Embiid", "Maxey", "George", "McCain",
+    "DeRozan", "Sabonis", "LaVine", "Murray",
+    "Ja", "Morant", "Jackson", "Bane", "Edey",
+    "Zion", "Ingram", "Murphy", "Jones", "McCollum",
+    "Booker", "Durant", "Beal", "Nurkic",
+    "Lauri", "Markkanen", "Clarkson", "Kessler", "Sexton",
+    "Cunningham", "Ivey", "Duren", "Thompson", "Harris",
+    "LaMelo", "Ball", "Miller", "Bridges", "Williams",
+    "Trae", "Young", "Murray", "Johnson", "Capela", "Okongwu",
+    "Barnes", "Quickley", "Barrett", "Poeltl", "Dick",
+    "Paolo", "Wagner", "Isaac", "Suggs", "Carter", "Bane",
+    "Hansen", "Yang", "Lillard", "Holiday", "Sharpe", "Camara"
+]
 
 def fetch_json(url):
     for _ in range(3):
@@ -45,7 +74,6 @@ def fetch_json(url):
         except Exception:
             time.sleep(1)
     return None
-
 
 def cn_from_str(name):
     if not name:
@@ -60,7 +88,6 @@ def cn_from_str(name):
         return ABBR_MAP[up]
     return name
 
-
 def cn_name(team):
     full = team.get("displayName", "")
     short = team.get("shortDisplayName", "")
@@ -72,11 +99,9 @@ def cn_name(team):
             return v
     return ABBR_MAP.get(abbr, short or full)
 
-
 def season_start_year():
     now = datetime.datetime.now(TZ_OFFSET)
     return now.year if now.month >= 8 else now.year - 1
-
 
 def is_cup_championship(ev, comp):
     texts = [str(ev.get("name") or ""), str(ev.get("shortName") or "")]
@@ -87,12 +112,10 @@ def is_cup_championship(ev, comp):
     t = " ".join(texts).lower()
     return ("cup championship" in t) or ("in-season tournament championship" in t)
 
-
 def fetch_day(date_str):
     url = f"https://site.web.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates={date_str}"
     data = fetch_json(url)
     return data.get("events", []) if data else []
-
 
 def parse_odds(comp):
     odds_list = comp.get("odds") or []
@@ -105,7 +128,6 @@ def parse_odds(comp):
                 pass
     return None
 
-
 def get_key_players_map():
     base_year = season_start_year()
     candidates = [base_year + 1, base_year]
@@ -114,7 +136,7 @@ def get_key_players_map():
     for season in candidates:
         url = (
             "https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba/statistics/byathlete"
-            f"?region=us&lang=en&contentorigin=espn&isqualified=true&page=1&limit=500"
+            f"?region=us&lang=en&contentorigin=espn&page=1&limit=1000"
             f"&sort=offensive.avgPoints:desc&season={season}&seasontype=2"
         )
         data = fetch_json(url)
@@ -163,27 +185,29 @@ def get_key_players_map():
     key_map = {}
     for team_cn, plist in team_players.items():
         plist.sort(key=lambda x: (x["ppg"], x["mpg"]), reverse=True)
-        top = plist[:7]
-        keys = [p["name"] for p in top if p["ppg"] >= 12.0 or p["mpg"] >= 24.0]
+        top = plist[:8]
+        keys = [p["name"] for p in top if p["ppg"] >= 11.0 or p["mpg"] >= 22.0]
         if len(keys) < 5:
             keys = [p["name"] for p in top[:5]]
         key_map[team_cn] = keys
     return key_map
 
-
 def is_key_player(name, key_names):
-    if not key_names:
+    if not name:
         return False
     low = name.lower()
-    for k in key_names:
-        kl = k.lower()
-        if kl in low or low in kl:
-            return True
-        parts = kl.split()
-        if parts and len(parts[-1]) >= 3 and parts[-1] in low:
+    if key_names:
+        for k in key_names:
+            kl = k.lower()
+            if kl in low or low in kl:
+                return True
+            parts = kl.split()
+            if parts and len(parts[-1]) >= 3 and parts[-1] in low:
+                return True
+    for sw in STAR_KEYWORDS:
+        if sw.lower() in low:
             return True
     return False
-
 
 def fetch_injuries(key_map):
     data = fetch_json("https://site.web.api.espn.com/apis/site/v2/sports/basketball/nba/injuries")
@@ -214,16 +238,15 @@ def fetch_injuries(key_map):
                 items.append(f"{name}{tag}({status})")
 
         if not keys and total_out > 0:
-            out_key = 1
+            out_key = min(total_out, 2)
 
         out[cn] = {
             "out": min(out_key, 3),
             "q": min(q_key, 2),
             "total_out": total_out,
-            "list": items[:8]
+            "list": items[:10]
         }
     return out
-
 
 def stats_last10(games, team_cn):
     gs = [g for g in games if team_cn in (g["home"], g["away"])]
@@ -247,7 +270,6 @@ def stats_last10(games, team_cn):
     pa = round(pa_sum / n, 1)
     return {"n": n, "w": w, "l": n - w, "pf": pf, "pa": pa, "net": round(pf - pa, 1), "total": round(pf + pa, 1)}
 
-
 def predict(h, a, b2b_h, b2b_a, h_inj, a_inj):
     h_wp = h["w"] / max(1, h["n"])
     a_wp = a["w"] / max(1, a["n"])
@@ -255,18 +277,18 @@ def predict(h, a, b2b_h, b2b_a, h_inj, a_inj):
     wp_diff = h_wp - a_wp
 
     prob = 0.5 + net_diff * 0.011 + wp_diff * 0.18 + 0.03
-    prob -= min(h_inj.get("out", 0), 2) * 0.025 + min(h_inj.get("q", 0), 2) * 0.008
-    prob += min(a_inj.get("out", 0), 2) * 0.025 + min(a_inj.get("q", 0), 2) * 0.008
+    # 主力 Out 每人扣 3.5%，成疑扣 1%
+    prob -= min(h_inj.get("out", 0), 3) * 0.035 + min(h_inj.get("q", 0), 2) * 0.01
+    prob += min(a_inj.get("out", 0), 3) * 0.035 + min(a_inj.get("q", 0), 2) * 0.01
 
     if b2b_a:
-        prob += 0.02
+        prob += 0.025
     if b2b_h:
-        prob -= 0.02
+        prob -= 0.025
 
     prob = max(0.08, min(0.92, prob))
     pred_total = round((h["pf"] + h["pa"] + a["pf"] + a["pa"]) / 2.0, 1)
     return round(prob, 4), pred_total
-
 
 def main():
     now_tw = datetime.datetime.now(TZ_OFFSET)
@@ -391,7 +413,6 @@ def main():
         if ou_pick != "觀望" and diff is not None:
             score += abs(diff)
 
-        # 計算今日/明日標籤
         g_tw_dt = g["dt"].astimezone(TZ_OFFSET)
         g_tw_date = g_tw_dt.date()
         day_tag = "今日" if g_tw_date == today_date else "明日"
@@ -464,7 +485,6 @@ def main():
         json.dump(output, f, ensure_ascii=False, indent=2)
 
     print("完成，場次:", len(output_games), "回測:", bt_out)
-
 
 if __name__ == "__main__":
     main()
