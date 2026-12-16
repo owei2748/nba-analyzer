@@ -377,8 +377,14 @@ def main():
         if ou_pick != "觀望" and diff is not None:
             score += abs(diff)
 
+                g_tw_dt = g["dt"].astimezone(TZ_OFFSET)
+        g_tw_date = g_tw_dt.date()
+        day_tag = "今日" if g_tw_date == today_date else "明日"
         output_games.append({
-            "date": g["dt"].astimezone(TZ_OFFSET).strftime("%m/%d %H:%M"),
+            "date": g_tw_dt.strftime("%m/%d %H:%M"),
+            "ts": g_tw_dt.strftime("%Y%m%d%H%M"),
+            "tw_date": g_tw_date.strftime("%m/%d"),
+            "day_tag": day_tag,
             "away": g["away"], "home": g["home"],
             "home_stat": h_stat, "away_stat": a_stat,
             "home_inj": h_inj, "away_inj": a_inj,
