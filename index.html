@@ -24,7 +24,8 @@
   .away{background:#fef3c7;color:#92400e}
   .watch{background:#f3f4f6;color:#4b5563}
   .inj{font-size:12px;color:#b91c1c;margin-top:6px;line-height:1.45}
-  .sec{font-size:14px;font-weight:700;margin:16px 0 8px}
+  .sec{font-size:15px;font-weight:800;margin:18px 0 8px;padding-top:6px;border-top:1px solid #e5e7eb}
+  .sec:first-of-type{border-top:0}
   .note{font-size:12px;color:#6b7280;margin-bottom:8px}
 </style>
 </head>
@@ -33,24 +34,24 @@
   <h1>NBA 近10場數據分析</h1>
   <div class="topbar">
     <div class="sub" id="updated">載入中...</div>
-    <button class="btn" id="refreshBtn" onclick="load(true)">立即重新整理</button>
+    <button class="btn" id="refreshBtn" onclick="load()">立即重新整理</button>
   </div>
   <div class="bt" id="backtest"></div>
-  <div id="highSec"></div>
-  <div class="sec">今日／明日全部賽事</div>
-  <div class="note">傷病名單有 * 號者為主力球員（場均得分前段或上場時間高）</div>
-  <div id="allGames"></div>
+
+  <div id="highToday"></div>
+  <div id="highTomorrow"></div>
+  <div id="allToday"></div>
+  <div id="allTomorrow"></div>
 </div>
 <script>
 function formatTWTime(str){
   if(!str) return '';
-  // 原格式：2026-12-17 00:52
   const m = str.match(/^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})$/);
   if(!m) return str;
   return `${Number(m[2])}/${Number(m[3])} ${m[4]}:${m[5]}`;
 }
 
-async function load(isManual){
+async function load(){
   const btn = document.getElementById('refreshBtn');
   const upd = document.getElementById('updated');
   if(btn){ btn.disabled = true; btn.textContent = '更新中...'; }
@@ -73,8 +74,18 @@ async function load(isManual){
     document.getElementById('backtest').innerHTML =
       '近30天回測：' + winText + '｜' + ouText;
 
-    const games = data.games.slice().sort((a,b)=>b.score-a.score);
-    const high = games.filter(g => g.win_pick !== '觀望' || g.ou_pick !== '觀望').slice(0,5);
+    const hasSignal = g => (g.win_pick !== '觀望' || g.ou_pick !== '觀望');
+
+    const todayGames = data.games
+      .filter(g => g.day_tag === '今日')
+      .sort((a,b) => (a.ts || '').localeCompare(b.ts || ''));
+
+    const tomorrowGames = data.games
+      .filter(g => g.day_tag !== '今日')
+      .sort((a,b) => (a.ts || '').localeCompare(b.ts || ''));
+
+    const highToday = todayGames.filter(hasSignal).sort((a,b)=>b.score-a.score).slice(0,5);
+    const highTomorrow = tomorrowGames.filter(hasSignal).sort((a,b)=>b.score-a.score).slice(0,5);
 
     function card(g){
       const h = g.home_stat, a = g.away_stat;
@@ -103,11 +114,25 @@ async function load(isManual){
       </div>`;
     }
 
-    document.getElementById('highSec').innerHTML =
-      '<div class="sec">🔥 高訊號候選（前 5 場）</div>' +
-      (high.length ? high.map(card).join('') : '<div class="card">今日無高訊號</div>');
+    const todayDateText = todayGames.length ? todayGames[0].tw_date : '';
+    const tomorrowDateText = tomorrowGames.length ? tomorrowGames[0].tw_date : '';
 
-    document.getElementById('allGames').innerHTML = games.map(card).join('');
+    document.getElementById('highToday').innerHTML =
+      `<div class="sec">🔥 今日高訊號${todayDateText ? '（' + todayDateText + '）' : ''}</div>` +
+      (highToday.length ? highToday.map(card).join('') : '<div class="card">今日暫無高訊號，建議觀望</div>');
+
+    document.getElementById('highTomorrow').innerHTML =
+      `<div class="sec">⏭️ 明日高訊號${tomorrowDateText ? '（' + tomorrowDateText + '）' : ''}</div>` +
+      (highTomorrow.length ? highTomorrow.map(card).join('') : '<div class="card">明日暫無高訊號</div>');
+
+    document.getElementById('allToday').innerHTML =
+      `<div class="sec">📅 今日全部賽事${todayDateText ? '（' + todayDateText + '）' : ''}</div>` +
+      (todayGames.length ? todayGames.map(card).join('') : '<div class="card">今日已無未開打賽事</div>');
+
+    document.getElementById('allTomorrow').innerHTML =
+      `<div class="sec">📅 明日全部賽事${tomorrowDateText ? '（' + tomorrowDateText + '）' : ''}</div>` +
+      (tomorrowGames.length ? tomorrowGames.map(card).join('') : '<div class="card">明日暫無賽事</div>');
+
   }catch(e){
     upd.textContent = '載入失敗，請稍後再按一次';
   }finally{
