@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 import json
+import os
 import time
 import urllib.request
 import datetime
@@ -35,34 +36,32 @@ ABBR_MAP = {
     "UTA": "爵士", "UTAH": "爵士", "WSH": "巫師", "WAS": "巫師"
 }
 
-# 球星後備關鍵字：避免傷停太久被 ESPN 資格篩掉
 STAR_KEYWORDS = [
-    "Banchero", "Franz Wagner", "Moe Wagner", "Suggs", "Carter", "Bane",
+    "Banchero", "Wagner", "Suggs", "Carter", "Bane",
     "Mitchell", "Mobley", "Allen", "Harden", "Garland", "Thomas",
     "Sengun", "Durant", "Thompson", "Şengün",
     "Wembanyama", "Fox", "Harper", "Castle", "Johnson", "Vassell",
     "Doncic", "Reaves", "James", "Ayton", "Knecht",
-    "Jokic", "Murray", "Gordon", "Braun", "Johnson", "Watson",
+    "Jokic", "Murray", "Gordon", "Braun", "Watson",
     "SGA", "Gilgeous-Alexander", "Chet", "Holmgren", "Williams",
     "Tatum", "Brown", "White", "Pritchard", "Holiday", "Porzingis",
     "Brunson", "Towns", "Anunoby", "Bridges", "Hart",
     "Curry", "Butler", "Green", "Kuminga", "Moody",
     "Edwards", "Gobert", "Randle", "McDaniels", "Conley",
-    "LeBron", "Doncic", "Reaves", "Hachimura",
+    "LeBron", "Hachimura",
     "Giannis", "Lillard", "Portis", "Kuzma", "Turner",
-    "Kawhi", "George", "Harden", "Zubac", "Powell",
-    "Embiid", "Maxey", "George", "McCain",
-    "DeRozan", "Sabonis", "LaVine", "Murray",
-    "Ja", "Morant", "Jackson", "Bane", "Edey",
-    "Zion", "Ingram", "Murphy", "Jones", "McCollum",
-    "Booker", "Durant", "Beal", "Nurkic",
-    "Lauri", "Markkanen", "Clarkson", "Kessler", "Sexton",
-    "Cunningham", "Ivey", "Duren", "Thompson", "Harris",
-    "LaMelo", "Ball", "Miller", "Bridges", "Williams",
-    "Trae", "Young", "Murray", "Johnson", "Capela", "Okongwu",
+    "Kawhi", "George", "Zubac", "Powell",
+    "Embiid", "Maxey", "McCain",
+    "DeRozan", "Sabonis", "LaVine",
+    "Morant", "Jackson", "Edey",
+    "Zion", "Ingram", "Murphy", "McCollum",
+    "Booker", "Beal", "Nurkic",
+    "Markkanen", "Clarkson", "Kessler", "Sexton",
+    "Cunningham", "Ivey", "Duren", "Harris",
+    "LaMelo", "Ball", "Miller",
+    "Trae", "Young", "Capela", "Okongwu",
     "Barnes", "Quickley", "Barrett", "Poeltl", "Dick",
-    "Paolo", "Wagner", "Isaac", "Suggs", "Carter", "Bane",
-    "Hansen", "Yang", "Lillard", "Holiday", "Sharpe", "Camara"
+    "Hansen", "Yang", "Sharpe", "Camara"
 ]
 
 def fetch_json(url):
@@ -277,7 +276,6 @@ def predict(h, a, b2b_h, b2b_a, h_inj, a_inj):
     wp_diff = h_wp - a_wp
 
     prob = 0.5 + net_diff * 0.011 + wp_diff * 0.18 + 0.03
-    # 主力 Out 每人扣 3.5%，成疑扣 1%
     prob -= min(h_inj.get("out", 0), 3) * 0.035 + min(h_inj.get("q", 0), 2) * 0.01
     prob += min(a_inj.get("out", 0), 3) * 0.035 + min(a_inj.get("q", 0), 2) * 0.01
 
@@ -289,6 +287,51 @@ def predict(h, a, b2b_h, b2b_a, h_inj, a_inj):
     prob = max(0.08, min(0.92, prob))
     pred_total = round((h["pf"] + h["pa"] + a["pf"] + a["pa"]) / 2.0, 1)
     return round(prob, 4), pred_total
+
+def make_picks(prob, diff):
+    if prob >= 0.60:
+        win_pick = "主"
+    elif prob <= 0.40:
+        win_pick = "客"
+    else:
+        win_pick = "觀望"
+
+    if diff is not None:
+        if diff >= 4.5:
+            ou_pick = "大"
+        elif diff <= -4.5:
+            ou_pick = "小"
+        else:
+            ou_pick = "觀望"
+    else:
+        ou_pick = "觀望"
+
+    score = 0.0
+    if win_pick != "觀望":
+        score += abs(prob - 0.5) * 100
+    if ou_pick != "觀望" and diff is not None:
+        score += abs(diff)
+    return win_pick, ou_pick, round(score, 2)
+
+def load_history():
+    hist_map = {}
+    if os.path.exists("history.json"):
+        try:
+            with open("history.json", "r", encoding="utf-8") as f:
+                hdata = json.load(f)
+            for rec in hdata.get("records", []):
+                if rec.get("id"):
+                    hist_map[str(rec["id"])] = rec
+        except Exception:
+            hist_map = {}
+    return hist_map
+
+def save_history(hist_map, now_tw):
+    recs = list(hist_map.values())
+    recs.sort(key=lambda x: x.get("ts", ""), reverse=True)
+    recs = recs[:400]
+    with open("history.json", "w", encoding="utf-8") as f:
+        json.dump({"updated": now_tw.strftime("%Y-%m-%d %H:%M"), "records": recs}, f, ensure_ascii=False, indent=2)
 
 def main():
     now_tw = datetime.datetime.now(TZ_OFFSET)
@@ -367,6 +410,7 @@ def main():
 
     key_map = get_key_players_map()
     injuries = fetch_injuries(key_map)
+    hist_map = load_history()
 
     last_game_date = {}
     for g in completed_games:
@@ -389,29 +433,7 @@ def main():
         prob, pred_total = predict(h_stat, a_stat, b2b_h, b2b_a, h_inj, a_inj)
         ou = g["ou"]
         diff = round(pred_total - ou, 1) if ou is not None else None
-
-        if prob >= 0.60:
-            win_pick = "主"
-        elif prob <= 0.40:
-            win_pick = "客"
-        else:
-            win_pick = "觀望"
-
-        if diff is not None:
-            if diff >= 4.5:
-                ou_pick = "大"
-            elif diff <= -4.5:
-                ou_pick = "小"
-            else:
-                ou_pick = "觀望"
-        else:
-            ou_pick = "觀望"
-
-        score = 0.0
-        if win_pick != "觀望":
-            score += abs(prob - 0.5) * 100
-        if ou_pick != "觀望" and diff is not None:
-            score += abs(diff)
+        win_pick, ou_pick, score = make_picks(prob, diff)
 
         g_tw_dt = g["dt"].astimezone(TZ_OFFSET)
         g_tw_date = g_tw_dt.date()
@@ -429,11 +451,98 @@ def main():
             "prob": prob, "pred_total": pred_total,
             "ou_line": ou, "diff": diff,
             "win_pick": win_pick, "ou_pick": ou_pick,
-            "score": round(score, 2)
+            "score": score
         })
 
+        gid = str(g["id"])
+        if gid not in hist_map:
+            hist_map[gid] = {
+                "id": gid,
+                "tw_date": g_tw_date.strftime("%Y-%m-%d"),
+                "date": g_tw_dt.strftime("%m/%d %H:%M"),
+                "ts": g_tw_dt.strftime("%Y%m%d%H%M"),
+                "away": g["away"], "home": g["home"],
+                "prob": prob, "win_pick": win_pick,
+                "pred_total": pred_total, "ou_line": ou,
+                "diff": diff, "ou_pick": ou_pick,
+                "score": score, "completed": False,
+                "win_hit": None, "ou_hit": None
+            }
+        else:
+            rec = hist_map[gid]
+            if not rec.get("completed") and rec.get("ou_line") is None and ou is not None:
+                rec["ou_line"] = ou
+                rec["diff"] = diff
+                rec["ou_pick"] = ou_pick
+
+    # 把已完賽結果自動填回 history
+    for g in completed_games:
+        gid = str(g["id"])
+        actual_winner = "主" if g["hs"] > g["as"] else "客"
+        actual_total = g["hs"] + g["as"]
+        if gid in hist_map:
+            rec = hist_map[gid]
+            rec["completed"] = True
+            rec["hs"] = g["hs"]
+            rec["as"] = g["as"]
+            rec["actual_winner"] = actual_winner
+            rec["actual_total"] = actual_total
+
+            wp = rec.get("win_pick", "觀望")
+            if wp == "主":
+                rec["win_hit"] = (actual_winner == "主")
+            elif wp == "客":
+                rec["win_hit"] = (actual_winner == "客")
+            else:
+                rec["win_hit"] = None
+
+            ou_pick = rec.get("ou_pick", "觀望")
+            ou_line = rec.get("ou_line")
+            if ou_pick == "大" and ou_line is not None:
+                rec["ou_hit"] = actual_total > ou_line
+            elif ou_pick == "小" and ou_line is not None:
+                rec["ou_hit"] = actual_total < ou_line
+            else:
+                rec["ou_hit"] = None
+
+    save_history(hist_map, now_tw)
+
+    # 即時記錄統計（有存到 history 的）
+    live_win_sig = 0
+    live_win_hit = 0
+    live_ou_sig = 0
+    live_ou_hit = 0
+    live_records = []
+
+    for rec in hist_map.values():
+        if rec.get("completed"):
+            if rec.get("win_pick") in ("主", "客") and rec.get("win_hit") is not None:
+                live_win_sig += 1
+                if rec["win_hit"]:
+                    live_win_hit += 1
+            if rec.get("ou_pick") in ("大", "小") and rec.get("ou_hit") is not None:
+                live_ou_sig += 1
+                if rec["ou_hit"]:
+                    live_ou_hit += 1
+            live_records.append(rec)
+
+    live_records.sort(key=lambda x: x.get("ts", ""), reverse=True)
+    live_records = live_records[:80]
+
+    live_summary = {
+        "win_sig": live_win_sig,
+        "win_hit": live_win_hit,
+        "win_rate": round(live_win_hit / live_win_sig * 100, 1) if live_win_sig else None,
+        "ou_sig": live_ou_sig,
+        "ou_hit": live_ou_hit,
+        "ou_rate": round(live_ou_hit / live_ou_sig * 100, 1) if live_ou_sig else None,
+    }
+
+    # 近 30 天模型回測
     cutoff = now_tw.date() - datetime.timedelta(days=30)
     bt = {"win_sig": 0, "win_hit": 0, "ou_sig": 0, "ou_hit": 0}
+    bt_details = []
+
     for g in completed_games:
         g_date = g["dt"].astimezone(TZ_OFFSET).date()
         if g_date < cutoff:
@@ -445,27 +554,66 @@ def main():
         a_stat = stats_last10(prior_games, g["away"])
         if h_stat["n"] < 5 or a_stat["n"] < 5:
             continue
+
         prob, pred_total = predict(h_stat, a_stat, 0, 0, {"out": 0, "q": 0}, {"out": 0, "q": 0})
         actual_home_win = g["hs"] > g["as"]
-        if prob >= 0.60:
+        actual_winner = "主" if actual_home_win else "客"
+        actual_total = g["hs"] + g["as"]
+
+        win_pick = "主" if prob >= 0.60 else ("客" if prob <= 0.40 else "觀望")
+        win_hit = None
+        if win_pick == "主":
+            win_hit = actual_home_win
             bt["win_sig"] += 1
-            if actual_home_win:
+            if win_hit:
                 bt["win_hit"] += 1
-        elif prob <= 0.40:
+        elif win_pick == "客":
+            win_hit = not actual_home_win
             bt["win_sig"] += 1
-            if not actual_home_win:
+            if win_hit:
                 bt["win_hit"] += 1
-        if g["ou"] is not None:
-            diff = pred_total - g["ou"]
-            actual_total = g["hs"] + g["as"]
+
+        ou_line = g["ou"]
+        diff = round(pred_total - ou_line, 1) if ou_line is not None else None
+        ou_pick = "觀望"
+        if diff is not None:
             if diff >= 4.5:
-                bt["ou_sig"] += 1
-                if actual_total > g["ou"]:
-                    bt["ou_hit"] += 1
+                ou_pick = "大"
             elif diff <= -4.5:
+                ou_pick = "小"
+        ou_hit = None
+        if ou_line is not None:
+            if ou_pick == "大":
+                ou_hit = actual_total > ou_line
                 bt["ou_sig"] += 1
-                if actual_total < g["ou"]:
+                if ou_hit:
                     bt["ou_hit"] += 1
+            elif ou_pick == "小":
+                ou_hit = actual_total < ou_line
+                bt["ou_sig"] += 1
+                if ou_hit:
+                    bt["ou_hit"] += 1
+
+        g_tw_dt = g["dt"].astimezone(TZ_OFFSET)
+        bt_details.append({
+            "date": g_tw_dt.strftime("%m/%d %H:%M"),
+            "ts": g_tw_dt.strftime("%Y%m%d%H%M"),
+            "away": g["away"], "home": g["home"],
+            "prob": prob,
+            "win_pick": win_pick,
+            "win_hit": win_hit,
+            "actual_winner": actual_winner,
+            "hs": g["hs"], "as": g["as"],
+            "pred_total": pred_total,
+            "ou_line": ou_line,
+            "diff": diff,
+            "ou_pick": ou_pick,
+            "actual_total": actual_total,
+            "ou_hit": ou_hit
+        })
+
+    bt_details.sort(key=lambda x: x.get("ts", ""), reverse=True)
+    bt_details = bt_details[:80]
 
     bt_out = {
         "win_sig": bt["win_sig"],
@@ -479,12 +627,15 @@ def main():
     output = {
         "updated": now_tw.strftime("%Y-%m-%d %H:%M"),
         "games": output_games,
-        "backtest": bt_out
+        "backtest": bt_out,
+        "live_summary": live_summary,
+        "live_records": live_records,
+        "backtest_details": bt_details
     }
     with open("data.json", "w", encoding="utf-8") as f:
         json.dump(output, f, ensure_ascii=False, indent=2)
 
-    print("完成，場次:", len(output_games), "回測:", bt_out)
+    print("完成，場次:", len(output_games), "即時記錄:", live_summary, "回測:", bt_out)
 
 if __name__ == "__main__":
     main()
