@@ -5,28 +5,46 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>NBA 近10場數據分析</title>
 <style>
-  body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#f5f7fa;margin:0;color:#1f2937}
-  .wrap{max-width:900px;margin:0 auto;padding:12px}
-  h1{font-size:20px;margin:12px 0 6px}
-  .topbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
-  .sub{font-size:12px;color:#6b7280}
-  .btn{border:0;background:#2563eb;color:#fff;font-weight:700;font-size:13px;padding:8px 12px;border-radius:8px;cursor:pointer}
-  .btn:active{opacity:.7}
-  .bt{background:#fff;border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:13px;box-shadow:0 1px 2px rgba(0,0,0,.06);line-height:1.5}
-  .card{background:#fff;border-radius:12px;padding:12px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
-  .head{display:flex;justify-content:space-between;font-weight:700;font-size:15px;margin-bottom:6px}
-  .time{font-size:12px;color:#6b7280}
-  .grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;font-size:13px}
-  .badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;margin:2px 4px 2px 0}
-  .big{background:#dcfce7;color:#166534}
-  .small{background:#fee2e2;color:#991b1b}
-  .home{background:#dbeafe;color:#1e40af}
-  .away{background:#fef3c7;color:#92400e}
-  .watch{background:#f3f4f6;color:#4b5563}
-  .inj{font-size:12px;color:#b91c1c;margin-top:6px;line-height:1.45}
-  .sec{font-size:15px;font-weight:800;margin:18px 0 8px;padding-top:6px;border-top:1px solid #e5e7eb}
-  .sec:first-of-type{border-top:0}
-  .note{font-size:12px;color:#6b7280;margin-bottom:8px}
+  :root{
+    --bg:#f3f5f9; --card:#ffffff; --text:#111827; --muted:#6b7280;
+    --line:#e5e7eb; --blue:#2563eb; --blue-bg:#dbeafe; --orange:#b45309; --orange-bg:#fef3c7;
+    --green:#15803d; --green-bg:#dcfce7; --red:#b91c1c; --red-bg:#fee2e2; --gray-bg:#f3f4f6;
+  }
+  *{box-sizing:border-box}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC",sans-serif;background:var(--bg);margin:0;color:var(--text)}
+  .wrap{max-width:860px;margin:0 auto;padding:14px 12px 40px}
+  h1{font-size:21px;margin:0 0 6px;letter-spacing:.2px}
+  .topbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0 12px;flex-wrap:wrap}
+  .sub{font-size:12px;color:var(--muted)}
+  .btn{border:0;background:var(--blue);color:#fff;font-weight:700;font-size:13px;padding:8px 13px;border-radius:10px;cursor:pointer}
+  .btn:disabled{opacity:.6}
+  .bt{background:var(--card);border-radius:14px;padding:11px 14px;margin-bottom:16px;font-size:13px;box-shadow:0 1px 2px rgba(0,0,0,.05);line-height:1.55;border:1px solid rgba(0,0,0,.03)}
+  .sec{font-size:16px;font-weight:800;margin:22px 0 10px;display:flex;align-items:center;gap:6px}
+  .card{background:var(--card);border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 2px 8px rgba(17,24,39,.06);border:1px solid rgba(0,0,0,.04)}
+  .card-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .matchup{font-weight:800;font-size:16px}
+  .time{font-size:12px;color:var(--muted);white-space:nowrap}
+  .picks{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 12px}
+  .pill{padding:5px 11px;border-radius:999px;font-size:13px;font-weight:800}
+  .pill.home{background:var(--blue-bg);color:var(--blue)}
+  .pill.away{background:var(--orange-bg);color:var(--orange)}
+  .pill.big{background:var(--green-bg);color:var(--green)}
+  .pill.small{background:var(--red-bg);color:var(--red)}
+  .pill.watch{background:var(--gray-bg);color:#4b5563}
+  .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+  .metric{background:#f8fafc;border-radius:10px;padding:8px 9px;text-align:center}
+  .metric .label{font-size:11px;color:var(--muted);margin-bottom:2px}
+  .metric .val{font-size:15px;font-weight:800}
+  .teams{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px;margin-bottom:10px}
+  .team-box{background:#f8fafc;border-radius:10px;padding:8px 9px}
+  .team-box .name{font-weight:700;margin-bottom:3px}
+  .team-box .stat{color:#374151;font-size:12px;line-height:1.45}
+  .meta-row{display:flex;gap:8px;flex-wrap:wrap;font-size:12px;color:#374151;margin-bottom:8px}
+  .tag{background:#f3f4f6;padding:3px 8px;border-radius:999px}
+  details{border-top:1px solid var(--line);padding-top:8px;margin-top:4px}
+  summary{cursor:pointer;font-size:12px;font-weight:700;color:var(--red)}
+  .inj{font-size:12px;color:#7f1d1d;margin-top:6px;line-height:1.5;word-break:break-word}
+  .empty{background:#fff;border-radius:14px;padding:16px;color:var(--muted);font-size:13px;text-align:center}
 </style>
 </head>
 <body>
@@ -34,21 +52,28 @@
   <h1>NBA 近10場數據分析</h1>
   <div class="topbar">
     <div class="sub" id="updated">載入中...</div>
-    <button class="btn" id="refreshBtn" onclick="load()">立即重新整理</button>
+    <button class="btn" id="refreshBtn" onclick="load()">重新整理</button>
   </div>
   <div class="bt" id="backtest"></div>
-
   <div id="highToday"></div>
   <div id="highTomorrow"></div>
   <div id="allToday"></div>
   <div id="allTomorrow"></div>
 </div>
+
 <script>
 function formatTWTime(str){
   if(!str) return '';
   const m = str.match(/^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})$/);
   if(!m) return str;
   return `${Number(m[2])}/${Number(m[3])} ${m[4]}:${m[5]}`;
+}
+
+function injSummary(inj){
+  const out = inj?.out || 0;
+  const q = inj?.q || 0;
+  const totalOut = inj?.total_out || 0;
+  return { out, q, totalOut };
 }
 
 async function load(){
@@ -65,52 +90,66 @@ async function load(){
     const bt = data.backtest;
 
     const winText = bt.win_sig > 0
-      ? ('勝負訊號 ' + bt.win_sig + ' 場（命中 ' + bt.win_hit + '，' + (bt.win_rate ?? '-') + '%）')
+      ? `勝負訊號 ${bt.win_sig} 場（命中 ${bt.win_hit}，${bt.win_rate ?? '-'}%）`
       : '勝負訊號：近30天無達標場次';
     const ouText = bt.ou_sig > 0
-      ? ('大小訊號 ' + bt.ou_sig + ' 場（命中 ' + bt.ou_hit + '，' + (bt.ou_rate ?? '-') + '%）')
-      : '大小回測：歷史完賽無盤口線（當日預測仍正常計算）';
-
-    document.getElementById('backtest').innerHTML =
-      '近30天回測：' + winText + '｜' + ouText;
+      ? `大小訊號 ${bt.ou_sig} 場（命中 ${bt.ou_hit}，${bt.ou_rate ?? '-'}%）`
+      : '大小回測：歷史完賽無盤口線（當日預測仍正常）';
+    document.getElementById('backtest').innerHTML = `近30天回測：${winText}｜${ouText}`;
 
     const hasSignal = g => (g.win_pick !== '觀望' || g.ou_pick !== '觀望');
-
-    const todayGames = data.games
-      .filter(g => g.day_tag === '今日')
-      .sort((a,b) => (a.ts || '').localeCompare(b.ts || ''));
-
-    const tomorrowGames = data.games
-      .filter(g => g.day_tag !== '今日')
-      .sort((a,b) => (a.ts || '').localeCompare(b.ts || ''));
-
+    const todayGames = data.games.filter(g => g.day_tag === '今日').sort((a,b)=>(a.ts||'').localeCompare(b.ts||''));
+    const tomorrowGames = data.games.filter(g => g.day_tag !== '今日').sort((a,b)=>(a.ts||'').localeCompare(b.ts||''));
     const highToday = todayGames.filter(hasSignal).sort((a,b)=>b.score-a.score).slice(0,5);
     const highTomorrow = tomorrowGames.filter(hasSignal).sort((a,b)=>b.score-a.score).slice(0,5);
 
     function card(g){
       const h = g.home_stat, a = g.away_stat;
-      const winBadge = g.win_pick==='主' ? '<span class="badge home">勝負：主</span>' :
-                       g.win_pick==='客' ? '<span class="badge away">勝負：客</span>' : '';
-      const ouBadge = g.ou_pick==='大' ? '<span class="badge big">大小：大</span>' :
-                      g.ou_pick==='小' ? '<span class="badge small">大小：小</span>' : '';
-      const injH = g.home_inj.list.length ? g.home_inj.list.join('、') : '無';
-      const injA = g.away_inj.list.length ? g.away_inj.list.join('、') : '無';
+      const hi = injSummary(g.home_inj), ai = injSummary(g.away_inj);
+      const winPill = g.win_pick==='主' ? '<span class="pill home">主勝</span>' :
+                      g.win_pick==='客' ? '<span class="pill away">客勝</span>' : '';
+      const ouPill = g.ou_pick==='大' ? '<span class="pill big">大分</span>' :
+                     g.ou_pick==='小' ? '<span class="pill small">小分</span>' : '';
+      const watchPill = (!winPill && !ouPill) ? '<span class="pill watch">觀望</span>' : '';
+
+      const injHomeTxt = g.home_inj.list.length ? g.home_inj.list.join('、') : '無';
+      const injAwayTxt = g.away_inj.list.length ? g.away_inj.list.join('、') : '無';
 
       return `<div class="card">
-        <div class="head"><span>${g.away} @ ${g.home}</span><span class="time">${g.date}</span></div>
-        <div>
-          ${winBadge}${ouBadge}
-          <span class="badge watch">主勝率 ${(g.prob*100).toFixed(1)}%</span>
-          <span class="badge watch">預測總分 ${g.pred_total}</span>
-          ${g.ou_line ? `<span class="badge watch">盤口 ${g.ou_line}（差 ${g.diff>0?'+':''}${g.diff}）</span>` : ''}
+        <div class="card-top">
+          <div class="matchup">${g.away} @ ${g.home}</div>
+          <div class="time">${g.date}</div>
         </div>
-        <div class="grid" style="margin-top:8px">
-          <div>${g.away} 近10：${a.w}-${a.l}｜得 ${a.pf} / 失 ${a.pa}</div>
-          <div>${g.home} 近10：${h.w}-${h.l}｜得 ${h.pf} / 失 ${h.pa}</div>
-          <div>背靠背：客 ${g.b2b_away ? '是' : '否'}｜主 ${g.b2b_home ? '是' : '否'}</div>
-          <div></div>
+        <div class="picks">${winPill}${ouPill}${watchPill}</div>
+
+        <div class="metrics">
+          <div class="metric"><div class="label">主勝率</div><div class="val">${(g.prob*100).toFixed(1)}%</div></div>
+          <div class="metric"><div class="label">預測總分</div><div class="val">${g.pred_total}</div></div>
+          <div class="metric"><div class="label">盤口 / 差</div><div class="val">${g.ou_line ?? '-'}${g.diff!==null && g.diff!==undefined ? ` (${g.diff>0?'+':''}${g.diff})` : ''}</div></div>
         </div>
-        <div class="inj">客傷病：${injA}<br>主傷病：${injH}</div>
+
+        <div class="teams">
+          <div class="team-box">
+            <div class="name">${g.away}（客）</div>
+            <div class="stat">近10：${a.w}-${a.l}<br>得 ${a.pf} / 失 ${a.pa}</div>
+          </div>
+          <div class="team-box">
+            <div class="name">${g.home}（主）</div>
+            <div class="stat">近10：${h.w}-${h.l}<br>得 ${h.pf} / 失 ${h.pa}</div>
+          </div>
+        </div>
+
+        <div class="meta-row">
+          <span class="tag">客背靠背：${g.b2b_away ? '是' : '否'}</span>
+          <span class="tag">主背靠背：${g.b2b_home ? '是' : '否'}</span>
+          <span class="tag">客主力傷：Out ${ai.out} / 疑 ${ai.q}</span>
+          <span class="tag">主主力傷：Out ${hi.out} / 疑 ${hi.q}</span>
+        </div>
+
+        <details>
+          <summary>查看傷病名單（* 為主力）</summary>
+          <div class="inj">客：${injAwayTxt}<br>主：${injHomeTxt}</div>
+        </details>
       </div>`;
     }
 
@@ -118,25 +157,25 @@ async function load(){
     const tomorrowDateText = tomorrowGames.length ? tomorrowGames[0].tw_date : '';
 
     document.getElementById('highToday').innerHTML =
-      `<div class="sec">🔥 今日高訊號${todayDateText ? '（' + todayDateText + '）' : ''}</div>` +
-      (highToday.length ? highToday.map(card).join('') : '<div class="card">今日暫無高訊號，建議觀望</div>');
+      `<div class="sec">🔥 今日高訊號 ${todayDateText ? `（${todayDateText}）` : ''}</div>` +
+      (highToday.length ? highToday.map(card).join('') : '<div class="empty">今日暫無高訊號，建議觀望</div>');
 
     document.getElementById('highTomorrow').innerHTML =
-      `<div class="sec">⏭️ 明日高訊號${tomorrowDateText ? '（' + tomorrowDateText + '）' : ''}</div>` +
-      (highTomorrow.length ? highTomorrow.map(card).join('') : '<div class="card">明日暫無高訊號</div>');
+      `<div class="sec">⏭️ 明日高訊號 ${tomorrowDateText ? `（${tomorrowDateText}）` : ''}</div>` +
+      (highTomorrow.length ? highTomorrow.map(card).join('') : '<div class="empty">明日暫無高訊號</div>');
 
     document.getElementById('allToday').innerHTML =
-      `<div class="sec">📅 今日全部賽事${todayDateText ? '（' + todayDateText + '）' : ''}</div>` +
-      (todayGames.length ? todayGames.map(card).join('') : '<div class="card">今日已無未開打賽事</div>');
+      `<div class="sec">📅 今日全部賽事 ${todayDateText ? `（${todayDateText}）` : ''}</div>` +
+      (todayGames.length ? todayGames.map(card).join('') : '<div class="empty">今日已無未開打賽事</div>');
 
     document.getElementById('allTomorrow').innerHTML =
-      `<div class="sec">📅 明日全部賽事${tomorrowDateText ? '（' + tomorrowDateText + '）' : ''}</div>` +
-      (tomorrowGames.length ? tomorrowGames.map(card).join('') : '<div class="card">明日暫無賽事</div>');
+      `<div class="sec">📅 明日全部賽事 ${tomorrowDateText ? `（${tomorrowDateText}）` : ''}</div>` +
+      (tomorrowGames.length ? tomorrowGames.map(card).join('') : '<div class="empty">明日暫無賽事</div>');
 
   }catch(e){
     upd.textContent = '載入失敗，請稍後再按一次';
   }finally{
-    if(btn){ btn.disabled = false; btn.textContent = '立即重新整理'; }
+    if(btn){ btn.disabled = false; btn.textContent = '重新整理'; }
   }
 }
 load();
