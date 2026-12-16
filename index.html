@@ -14,10 +14,13 @@
   body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC",sans-serif;background:var(--bg);margin:0;color:var(--text)}
   .wrap{max-width:860px;margin:0 auto;padding:14px 12px 40px}
   h1{font-size:21px;margin:0 0 6px;letter-spacing:.2px}
-  .topbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0 12px;flex-wrap:wrap}
+  .topbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0 10px;flex-wrap:wrap}
   .sub{font-size:12px;color:var(--muted)}
   .btn{border:0;background:var(--blue);color:#fff;font-weight:700;font-size:13px;padding:8px 13px;border-radius:10px;cursor:pointer}
   .btn:disabled{opacity:.6}
+  .tabs{display:flex;gap:8px;margin:8px 0 14px}
+  .tab{flex:1;border:0;background:#e5e7eb;color:#374151;font-weight:800;font-size:14px;padding:10px 12px;border-radius:12px;cursor:pointer}
+  .tab.active{background:var(--blue);color:#fff}
   .bt{background:var(--card);border-radius:14px;padding:11px 14px;margin-bottom:16px;font-size:13px;box-shadow:0 1px 2px rgba(0,0,0,.05);line-height:1.55;border:1px solid rgba(0,0,0,.03)}
   .sec{font-size:16px;font-weight:800;margin:22px 0 10px;display:flex;align-items:center;gap:6px}
   .card{background:var(--card);border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 2px 8px rgba(17,24,39,.06);border:1px solid rgba(0,0,0,.04)}
@@ -31,6 +34,8 @@
   .pill.big{background:var(--green-bg);color:var(--green)}
   .pill.small{background:var(--red-bg);color:var(--red)}
   .pill.watch{background:var(--gray-bg);color:#4b5563}
+  .pill.hit{background:var(--green-bg);color:var(--green)}
+  .pill.miss{background:var(--red-bg);color:var(--red)}
   .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
   .metric{background:#f8fafc;border-radius:10px;padding:8px 9px;text-align:center}
   .metric .label{font-size:11px;color:var(--muted);margin-bottom:2px}
@@ -45,6 +50,14 @@
   summary{cursor:pointer;font-size:12px;font-weight:700;color:var(--red)}
   .inj{font-size:12px;color:#7f1d1d;margin-top:6px;line-height:1.5;word-break:break-word}
   .empty{background:#fff;border-radius:14px;padding:16px;color:var(--muted);font-size:13px;text-align:center}
+  .summary-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+  .sum-box{background:#fff;border-radius:12px;padding:10px 12px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+  .sum-box .t{font-size:11px;color:var(--muted);margin-bottom:4px}
+  .sum-box .v{font-size:15px;font-weight:800}
+  .row-card{background:#fff;border-radius:12px;padding:10px 12px;margin-bottom:8px;box-shadow:0 1px 2px rgba(0,0,0,.05);font-size:13px}
+  .row-top{display:flex;justify-content:space-between;font-weight:700;margin-bottom:4px}
+  .row-line{font-size:12px;color:#374151;line-height:1.55}
+  .hidden{display:none}
 </style>
 </head>
 <body>
@@ -54,14 +67,39 @@
     <div class="sub" id="updated">載入中...</div>
     <button class="btn" id="refreshBtn" onclick="load()">重新整理</button>
   </div>
-  <div class="bt" id="backtest"></div>
-  <div id="highToday"></div>
-  <div id="highTomorrow"></div>
-  <div id="allToday"></div>
-  <div id="allTomorrow"></div>
+
+  <div class="tabs">
+    <button class="tab active" id="tabToday" onclick="switchTab('today')">今日看板</button>
+    <button class="tab" id="tabHistory" onclick="switchTab('history')">賽後紀錄</button>
+  </div>
+
+  <div id="viewToday">
+    <div class="bt" id="backtest"></div>
+    <div id="highToday"></div>
+    <div id="highTomorrow"></div>
+    <div id="allToday"></div>
+    <div id="allTomorrow"></div>
+  </div>
+
+  <div id="viewHistory" class="hidden">
+    <div class="bt" id="historyTop"></div>
+    <div class="summary-grid" id="historySummary"></div>
+    <div id="liveList"></div>
+    <div id="btList"></div>
+  </div>
 </div>
 
 <script>
+let currentTab = 'today';
+
+function switchTab(tab){
+  currentTab = tab;
+  document.getElementById('viewToday').classList.toggle('hidden', tab !== 'today');
+  document.getElementById('viewHistory').classList.toggle('hidden', tab !== 'history');
+  document.getElementById('tabToday').classList.toggle('active', tab === 'today');
+  document.getElementById('tabHistory').classList.toggle('active', tab === 'history');
+}
+
 function formatTWTime(str){
   if(!str) return '';
   const m = str.match(/^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})$/);
@@ -70,10 +108,94 @@ function formatTWTime(str){
 }
 
 function injSummary(inj){
-  const out = inj?.out || 0;
-  const q = inj?.q || 0;
-  const totalOut = inj?.total_out || 0;
-  return { out, q, totalOut };
+  return {
+    out: inj?.out || 0,
+    q: inj?.q || 0,
+    totalOut: inj?.total_out || 0
+  };
+}
+
+function pickPills(g){
+  const winPill = g.win_pick==='主' ? '<span class="pill home">主勝</span>' :
+                  g.win_pick==='客' ? '<span class="pill away">客勝</span>' : '';
+  const ouPill = g.ou_pick==='大' ? '<span class="pill big">大分</span>' :
+                 g.ou_pick==='小' ? '<span class="pill small">小分</span>' : '';
+  const watchPill = (!winPill && !ouPill) ? '<span class="pill watch">觀望</span>' : '';
+  return winPill + ouPill + watchPill;
+}
+
+function card(g){
+  const h = g.home_stat, a = g.away_stat;
+  const hi = injSummary(g.home_inj), ai = injSummary(g.away_inj);
+  const injHomeTxt = g.home_inj.list.length ? g.home_inj.list.join('、') : '無';
+  const injAwayTxt = g.away_inj.list.length ? g.away_inj.list.join('、') : '無';
+
+  return `<div class="card">
+    <div class="card-top">
+      <div class="matchup">${g.away} @ ${g.home}</div>
+      <div class="time">${g.date}</div>
+    </div>
+    <div class="picks">${pickPills(g)}</div>
+
+    <div class="metrics">
+      <div class="metric"><div class="label">主勝率</div><div class="val">${(g.prob*100).toFixed(1)}%</div></div>
+      <div class="metric"><div class="label">預測總分</div><div class="val">${g.pred_total}</div></div>
+      <div class="metric"><div class="label">盤口 / 差</div><div class="val">${g.ou_line ?? '-'}${g.diff!==null && g.diff!==undefined ? ` (${g.diff>0?'+':''}${g.diff})` : ''}</div></div>
+    </div>
+
+    <div class="teams">
+      <div class="team-box">
+        <div class="name">${g.away}（客）</div>
+        <div class="stat">近10：${a.w}-${a.l}<br>得 ${a.pf} / 失 ${a.pa}</div>
+      </div>
+      <div class="team-box">
+        <div class="name">${g.home}（主）</div>
+        <div class="stat">近10：${h.w}-${h.l}<br>得 ${h.pf} / 失 ${h.pa}</div>
+      </div>
+    </div>
+
+    <div class="meta-row">
+      <span class="tag">客背靠背：${g.b2b_away ? '是' : '否'}</span>
+      <span class="tag">主背靠背：${g.b2b_home ? '是' : '否'}</span>
+      <span class="tag">客主力傷：Out ${ai.out} / 疑 ${ai.q}</span>
+      <span class="tag">主主力傷：Out ${hi.out} / 疑 ${hi.q}</span>
+    </div>
+
+    <details>
+      <summary>查看傷病名單（* 為主力）</summary>
+      <div class="inj">客：${injAwayTxt}<br>主：${injHomeTxt}</div>
+    </details>
+  </div>`;
+}
+
+function hitPill(val, label){
+  if(val === true) return `<span class="pill hit">${label}：中</span>`;
+  if(val === false) return `<span class="pill miss">${label}：沒中</span>`;
+  return `<span class="pill watch">${label}：觀望</span>`;
+}
+
+function recordRow(r, isBacktest){
+  const winPill = r.win_pick === '主' ? '<span class="pill home">主勝</span>' :
+                  r.win_pick === '客' ? '<span class="pill away">客勝</span>' : '<span class="pill watch">勝負觀望</span>';
+  const ouPill = r.ou_pick === '大' ? '<span class="pill big">大分</span>' :
+                 r.ou_pick === '小' ? '<span class="pill small">小分</span>' : '';
+  const winRes = hitPill(r.win_hit, '勝負');
+  const ouRes = (r.ou_pick === '大' || r.ou_pick === '小') ? hitPill(r.ou_hit, '大小') : '';
+
+  const actualTxt = r.hs !== undefined && r.hs !== null
+    ? `實際：${r.away} ${r.as} - ${r.hs} ${r.home}（${r.actual_winner}勝，總分 ${r.actual_total}）`
+    : '等待賽果';
+
+  const tag = isBacktest ? '<span class="tag">近30天回測</span>' : '<span class="tag">即時記錄</span>';
+
+  return `<div class="row-card">
+    <div class="row-top"><span>${r.away} @ ${r.home}</span><span class="time">${r.date} ${tag}</span></div>
+    <div class="picks">${winPill}${ouPill}${winRes}${ouRes}</div>
+    <div class="row-line">
+      主勝率 ${(r.prob*100).toFixed(1)}%｜預測總分 ${r.pred_total}${r.ou_line ? `｜盤口 ${r.ou_line}（差 ${r.diff>0?'+':''}${r.diff}）` : '｜歷史無盤口'}<br>
+      ${actualTxt}
+    </div>
+  </div>`;
 }
 
 async function load(){
@@ -103,56 +225,6 @@ async function load(){
     const highToday = todayGames.filter(hasSignal).sort((a,b)=>b.score-a.score).slice(0,5);
     const highTomorrow = tomorrowGames.filter(hasSignal).sort((a,b)=>b.score-a.score).slice(0,5);
 
-    function card(g){
-      const h = g.home_stat, a = g.away_stat;
-      const hi = injSummary(g.home_inj), ai = injSummary(g.away_inj);
-      const winPill = g.win_pick==='主' ? '<span class="pill home">主勝</span>' :
-                      g.win_pick==='客' ? '<span class="pill away">客勝</span>' : '';
-      const ouPill = g.ou_pick==='大' ? '<span class="pill big">大分</span>' :
-                     g.ou_pick==='小' ? '<span class="pill small">小分</span>' : '';
-      const watchPill = (!winPill && !ouPill) ? '<span class="pill watch">觀望</span>' : '';
-
-      const injHomeTxt = g.home_inj.list.length ? g.home_inj.list.join('、') : '無';
-      const injAwayTxt = g.away_inj.list.length ? g.away_inj.list.join('、') : '無';
-
-      return `<div class="card">
-        <div class="card-top">
-          <div class="matchup">${g.away} @ ${g.home}</div>
-          <div class="time">${g.date}</div>
-        </div>
-        <div class="picks">${winPill}${ouPill}${watchPill}</div>
-
-        <div class="metrics">
-          <div class="metric"><div class="label">主勝率</div><div class="val">${(g.prob*100).toFixed(1)}%</div></div>
-          <div class="metric"><div class="label">預測總分</div><div class="val">${g.pred_total}</div></div>
-          <div class="metric"><div class="label">盤口 / 差</div><div class="val">${g.ou_line ?? '-'}${g.diff!==null && g.diff!==undefined ? ` (${g.diff>0?'+':''}${g.diff})` : ''}</div></div>
-        </div>
-
-        <div class="teams">
-          <div class="team-box">
-            <div class="name">${g.away}（客）</div>
-            <div class="stat">近10：${a.w}-${a.l}<br>得 ${a.pf} / 失 ${a.pa}</div>
-          </div>
-          <div class="team-box">
-            <div class="name">${g.home}（主）</div>
-            <div class="stat">近10：${h.w}-${h.l}<br>得 ${h.pf} / 失 ${h.pa}</div>
-          </div>
-        </div>
-
-        <div class="meta-row">
-          <span class="tag">客背靠背：${g.b2b_away ? '是' : '否'}</span>
-          <span class="tag">主背靠背：${g.b2b_home ? '是' : '否'}</span>
-          <span class="tag">客主力傷：Out ${ai.out} / 疑 ${ai.q}</span>
-          <span class="tag">主主力傷：Out ${hi.out} / 疑 ${hi.q}</span>
-        </div>
-
-        <details>
-          <summary>查看傷病名單（* 為主力）</summary>
-          <div class="inj">客：${injAwayTxt}<br>主：${injHomeTxt}</div>
-        </details>
-      </div>`;
-    }
-
     const todayDateText = todayGames.length ? todayGames[0].tw_date : '';
     const tomorrowDateText = tomorrowGames.length ? tomorrowGames[0].tw_date : '';
 
@@ -171,6 +243,31 @@ async function load(){
     document.getElementById('allTomorrow').innerHTML =
       `<div class="sec">📅 明日全部賽事 ${tomorrowDateText ? `（${tomorrowDateText}）` : ''}</div>` +
       (tomorrowGames.length ? tomorrowGames.map(card).join('') : '<div class="empty">明日暫無賽事</div>');
+
+    // 賽後紀錄頁
+    const ls = data.live_summary || {win_sig:0,win_hit:0,win_rate:null,ou_sig:0,ou_hit:0,ou_rate:null};
+    const liveWinTxt = ls.win_sig > 0 ? `${ls.win_hit} / ${ls.win_sig}（${ls.win_rate}%）` : '尚無場次';
+    const liveOuTxt = ls.ou_sig > 0 ? `${ls.ou_hit} / ${ls.ou_sig}（${ls.ou_rate}%）` : '尚無場次';
+
+    document.getElementById('historyTop').innerHTML =
+      '自動存檔規則：賽前記錄預測快照，完賽後自動填比分並判定命中。';
+
+    document.getElementById('historySummary').innerHTML = `
+      <div class="sum-box"><div class="t">即時記錄｜勝負</div><div class="v">${liveWinTxt}</div></div>
+      <div class="sum-box"><div class="t">即時記錄｜大小分</div><div class="v">${liveOuTxt}</div></div>
+      <div class="sum-box"><div class="t">近30天回測｜勝負</div><div class="v">${bt.win_sig > 0 ? `${bt.win_hit} / ${bt.win_sig}（${bt.win_rate}%）` : '尚無'}</div></div>
+      <div class="sum-box"><div class="t">近30天回測｜大小分</div><div class="v">${bt.ou_sig > 0 ? `${bt.ou_hit} / ${bt.ou_sig}（${bt.ou_rate}%）` : '歷史無盤口'}</div></div>
+    `;
+
+    const liveRecords = data.live_records || [];
+    document.getElementById('liveList').innerHTML =
+      `<div class="sec">✅ 即時記錄明細（自動累積）</div>` +
+      (liveRecords.length ? liveRecords.map(r => recordRow(r, false)).join('') : '<div class="empty">目前尚無已完賽的即時記錄，比賽打完後會自動出現在這裡</div>');
+
+    const btDetails = data.backtest_details || [];
+    document.getElementById('btList').innerHTML =
+      `<div class="sec">📊 近 30 天回測明細</div>` +
+      (btDetails.length ? btDetails.map(r => recordRow(r, true)).join('') : '<div class="empty">近 30 天無回測明細</div>');
 
   }catch(e){
     upd.textContent = '載入失敗，請稍後再按一次';
