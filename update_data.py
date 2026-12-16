@@ -43,6 +43,19 @@ def fetch_json(url):
             time.sleep(1)
     return None
 
+def cn_from_str(name):
+    if not name:
+        return ""
+    if name in TEAM_MAP:
+        return TEAM_MAP[name]
+    for k, v in TEAM_MAP.items():
+        if k in name or name in k:
+            return v
+    up = name.upper().strip()
+    if up in ABBR_MAP:
+        return ABBR_MAP[up]
+    return name
+
 def cn_name(team):
     full = team.get("displayName", "")
     short = team.get("shortDisplayName", "")
@@ -57,6 +70,17 @@ def cn_name(team):
 def season_start_year():
     now = datetime.datetime.now(TZ_OFFSET)
     return now.year if now.month >= 8 else now.year - 1
+
+def is_cup_game(ev, comp):
+    texts = []
+    texts.append(str(ev.get("name") or ""))
+    texts.append(str(ev.get("shortName") or ""))
+    for n in (ev.get("notes") or []):
+        texts.append(str(n.get("headline") or ""))
+    for n in (comp.get("notes") or []):
+        texts.append(str(n.get("headline") or ""))
+    t = " ".join(texts).lower()
+    return ("cup" in t) or ("in-season" in t) or ("championship" in t and "nba finals" not in t)
 
 def fetch_day(date_str):
     url = f"https://site.web.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates={date_str}"
@@ -74,27 +98,115 @@ def parse_odds(comp):
                 pass
     return None
 
-def fetch_injuries():
+def get_key_players_map():
+    base_year = season_start_year()
+    candidates = [base_year + 1, base_year]
+    team_players = {}
+
+    for season in candidates:
+        url = (
+            "https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba/statistics/byathlete"
+            f"?region=us&lang=en&contentorigin=espn&isqualified=true&page=1&limit=500"
+            f"&sort=offensive.avgPoints:desc&season={season}&seasontype=2"
+        )
+        data = fetch_json(url)
+        if not data or not data.get("athletes"):
+            continue
+
+        temp = {}
+        for a in data.get("athletes") or []:
+            team_obj = a.get("team") or {}
+            team_raw = (
+                a.get("teamName")
+                or team_obj.get("displayName")
+                or a.get("teamShortName")
+                or team_obj.get("abbreviation")
+                or ""
+            )
+            team_cn = cn_from_str(team_raw)
+            name = a.get("displayName") or (a.get("athlete") or {}).get("displayName") or ""
+            if not team_cn or not name:
+                continue
+
+            stats = {}
+            for st in (a.get("statistics") or []):
+                k = st.get("name") or st.get("shortName")
+                v = st.get("value")
+                if k and v is not None:
+                    try:
+                        stats[k] = float(v)
+                    except Exception:
+                        pass
+
+            ppg = stats.get("offensive.avgPoints") or stats.get("avgPoints") or 0.0
+            mpg = stats.get("general.avgMinutes") or stats.get("avgMinutes") or 0.0
+            temp.setdefault(team_cn, []).append({"name": name, "ppg": ppg, "mpg": mpg})
+
+        if temp:
+            team_players = temp
+            break
+
+    key_map = {}
+    for team_cn, plist in team_players.items():
+        plist.sort(key=lambda x: (x["ppg"], x["mpg"]), reverse=True)
+        top = plist[:7]
+        keys = [p["name"] for p in top if p["ppg"] >= 12.0 or p["mpg"] >= 24.0]
+        if len(keys) < 5:
+            keys = [p["name"] for p in top[:5]]
+        key_map[team_cn] = keys
+    return key_map
+
+def is_key_player(name, key_names):
+    if not key_names:
+        return False
+    low = name.lower()
+    for k in key_names:
+        kl = k.lower()
+        if kl in low or low in kl:
+            return True
+        parts = kl.split()
+        if parts and len(parts[-1]) >= 3 and parts[-1] in low:
+            return True
+    return False
+
+def fetch_injuries(key_map):
     data = fetch_json("https://site.web.api.espn.com/apis/site/v2/sports/basketball/nba/injuries")
     out = {}
     if not data:
         return out
     for t in data.get("injuries") or []:
         cn = cn_name(t)
+        keys = key_map.get(cn) or []
         items = []
-        out_cnt, q_cnt = 0, 0
+        out_key, q_key, total_out = 0, 0, 0
         for it in t.get("injuries") or []:
             ath = it.get("athlete") or {}
             name = ath.get("displayName") or it.get("fullName") or ""
             status = str(it.get("status") or (it.get("type") or {}).get("description") or "")
             low = status.lower()
-            if "out" in low or "injured" in low or "surgery" in low:
-                out_cnt += 1
-            elif "question" in low or "day-to-day" in low or "gtd" in low:
-                q_cnt += 1
+            is_out = ("out" in low) or ("injured" in low) or ("surgery" in low)
+            is_q = ("question" in low) or ("day-to-day" in low) or ("gtd" in low) or ("doubt" in low)
+            if is_out:
+                total_out += 1
+            key_hit = is_key_player(name, keys)
+            if is_out and key_hit:
+                out_key += 1
+            elif is_q and key_hit:
+                q_key += 1
             if name:
-                items.append(f"{name}({status})")
-        out[cn] = {"out": out_cnt, "q": q_cnt, "list": items[:8]}
+                tag = "*" if key_hit else ""
+                items.append(f"{name}{tag}({status})")
+
+        # 若完全抓不到主力名單，保守最多算 1 個傷兵，不讓勝率亂爆
+        if not keys and total_out > 0:
+            out_key = 1
+
+        out[cn] = {
+            "out": min(out_key, 3),
+            "q": min(q_key, 2),
+            "total_out": total_out,
+            "list": items[:8]
+        }
     return out
 
 def stats_last10(games, team_cn):
@@ -122,15 +234,22 @@ def stats_last10(games, team_cn):
 def predict(h, a, b2b_h, b2b_a, h_inj, a_inj):
     h_wp = h["w"] / max(1, h["n"])
     a_wp = a["w"] / max(1, a["n"])
-    prob = 0.5 + (h["net"] - a["net"]) / 45.0 * 0.55 + (h_wp - a_wp) * 0.25 + 0.06
-    prob -= min(h_inj["out"], 3) * 0.02 + min(h_inj["q"], 2) * 0.005
-    prob += min(a_inj["out"], 3) * 0.02 + min(a_inj["q"], 2) * 0.005
-    if b2b_a:
-        prob += 0.025
-    if b2b_h:
-        prob -= 0.025
-    prob = max(0.05, min(0.95, prob))
+    net_diff = h["net"] - a["net"]
+    wp_diff = h_wp - a_wp
 
+    # 校準版：主場 +3%，淨勝分權重調低，不再動輒 90%
+    prob = 0.5 + net_diff * 0.011 + wp_diff * 0.18 + 0.03
+
+    # 只扣主力傷病：主力 Out 每人 2.5%，成疑 0.8%
+    prob -= min(h_inj.get("out", 0), 2) * 0.025 + min(h_inj.get("q", 0), 2) * 0.008
+    prob += min(a_inj.get("out", 0), 2) * 0.025 + min(a_inj.get("q", 0), 2) * 0.008
+
+    if b2b_a:
+        prob += 0.02
+    if b2b_h:
+        prob -= 0.02
+
+    prob = max(0.08, min(0.92, prob))
     pred_total = round((h["pf"] + h["pa"] + a["pf"] + a["pa"]) / 2.0, 1)
     return round(prob, 4), pred_total
 
@@ -160,13 +279,13 @@ def main():
         if eid in seen_ids:
             continue
         seen_ids.add(eid)
+
         comp = (ev.get("competitions") or [{}])[0]
         status = (comp.get("status") or {}).get("type") or {}
         season_type = (ev.get("season") or {}).get("type")
         if season_type and season_type != 2:
             continue
-        name_low = (ev.get("name") or "").lower()
-        if "cup championship" in name_low:
+        if is_cup_game(ev, comp):
             continue
 
         home = next((c for c in comp.get("competitors", []) if c.get("homeAway") == "home"), None)
@@ -209,7 +328,8 @@ def main():
         if g_tw_date in (today_date, tomorrow_date):
             today_games.append(g)
 
-    injuries = fetch_injuries()
+    key_map = get_key_players_map()
+    injuries = fetch_injuries(key_map)
 
     last_game_date = {}
     for g in completed_games:
@@ -222,8 +342,8 @@ def main():
     for g in today_games:
         h_stat = stats_last10(completed_games, g["home"])
         a_stat = stats_last10(completed_games, g["away"])
-        h_inj = injuries.get(g["home"], {"out": 0, "q": 0, "list": []})
-        a_inj = injuries.get(g["away"], {"out": 0, "q": 0, "list": []})
+        h_inj = injuries.get(g["home"], {"out": 0, "q": 0, "total_out": 0, "list": []})
+        a_inj = injuries.get(g["away"], {"out": 0, "q": 0, "total_out": 0, "list": []})
 
         game_et_date = g["dt"].astimezone(ET_OFFSET).date()
         b2b_h = 1 if last_game_date.get(g["home"]) == game_et_date - datetime.timedelta(days=1) else 0
