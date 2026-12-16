@@ -71,16 +71,14 @@ def season_start_year():
     now = datetime.datetime.now(TZ_OFFSET)
     return now.year if now.month >= 8 else now.year - 1
 
-def is_cup_game(ev, comp):
-    texts = []
-    texts.append(str(ev.get("name") or ""))
-    texts.append(str(ev.get("shortName") or ""))
+def is_cup_championship(ev, comp):
+    texts = [str(ev.get("name") or ""), str(ev.get("shortName") or "")]
     for n in (ev.get("notes") or []):
         texts.append(str(n.get("headline") or ""))
     for n in (comp.get("notes") or []):
         texts.append(str(n.get("headline") or ""))
     t = " ".join(texts).lower()
-    return ("cup" in t) or ("in-season" in t) or ("championship" in t and "nba finals" not in t)
+    return ("cup championship" in t) or ("in-season tournament championship" in t)
 
 def fetch_day(date_str):
     url = f"https://site.web.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates={date_str}"
@@ -115,20 +113,27 @@ def get_key_players_map():
 
         temp = {}
         for a in data.get("athletes") or []:
-            team_obj = a.get("team") or {}
+            ath = a.get("athlete") or {}
             team_raw = (
-                a.get("teamName")
-                or team_obj.get("displayName")
-                or a.get("teamShortName")
-                or team_obj.get("abbreviation")
-                or ""
+                a.get("teamName") or a.get("teamShortName") or
+                ath.get("teamName") or ath.get("teamShortName") or ""
             )
             team_cn = cn_from_str(team_raw)
-            name = a.get("displayName") or (a.get("athlete") or {}).get("displayName") or ""
+            name = a.get("displayName") or ath.get("displayName") or ""
             if not team_cn or not name:
                 continue
 
             stats = {}
+            # ESPN byathlete 的數值在 categories 裡
+            for cat in (a.get("categories") or []):
+                for st in (cat.get("statistics") or []):
+                    k = st.get("name") or st.get("shortName")
+                    v = st.get("value")
+                    if k and v is not None:
+                        try:
+                            stats[k] = float(v)
+                        except Exception:
+                            pass
             for st in (a.get("statistics") or []):
                 k = st.get("name") or st.get("shortName")
                 v = st.get("value")
@@ -138,8 +143,8 @@ def get_key_players_map():
                     except Exception:
                         pass
 
-            ppg = stats.get("offensive.avgPoints") or stats.get("avgPoints") or 0.0
-            mpg = stats.get("general.avgMinutes") or stats.get("avgMinutes") or 0.0
+            ppg = stats.get("avgPoints") or stats.get("offensive.avgPoints") or 0.0
+            mpg = stats.get("avgMinutes") or stats.get("general.avgMinutes") or 0.0
             temp.setdefault(team_cn, []).append({"name": name, "ppg": ppg, "mpg": mpg})
 
         if temp:
@@ -197,7 +202,6 @@ def fetch_injuries(key_map):
                 tag = "*" if key_hit else ""
                 items.append(f"{name}{tag}({status})")
 
-        # 若完全抓不到主力名單，保守最多算 1 個傷兵，不讓勝率亂爆
         if not keys and total_out > 0:
             out_key = 1
 
@@ -237,10 +241,7 @@ def predict(h, a, b2b_h, b2b_a, h_inj, a_inj):
     net_diff = h["net"] - a["net"]
     wp_diff = h_wp - a_wp
 
-    # 校準版：主場 +3%，淨勝分權重調低，不再動輒 90%
     prob = 0.5 + net_diff * 0.011 + wp_diff * 0.18 + 0.03
-
-    # 只扣主力傷病：主力 Out 每人 2.5%，成疑 0.8%
     prob -= min(h_inj.get("out", 0), 2) * 0.025 + min(h_inj.get("q", 0), 2) * 0.008
     prob += min(a_inj.get("out", 0), 2) * 0.025 + min(a_inj.get("q", 0), 2) * 0.008
 
@@ -285,7 +286,7 @@ def main():
         season_type = (ev.get("season") or {}).get("type")
         if season_type and season_type != 2:
             continue
-        if is_cup_game(ev, comp):
+        if is_cup_championship(ev, comp):
             continue
 
         home = next((c for c in comp.get("competitors", []) if c.get("homeAway") == "home"), None)
