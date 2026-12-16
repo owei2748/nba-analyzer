@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-17 00:34",
+  "updated": "2026-12-17 00:44",
   "games": [
     {
       "date": "12/17 08:00",
@@ -7,33 +7,35 @@
       "home": "塞爾提克",
       "home_stat": {
         "n": 10,
-        "w": 8,
-        "l": 2,
-        "pf": 112.3,
-        "pa": 102.1,
-        "net": 10.2,
-        "total": 214.4
+        "w": 5,
+        "l": 5,
+        "pf": 110.4,
+        "pa": 103.3,
+        "net": 7.1,
+        "total": 213.7
       },
       "away_stat": {
         "n": 10,
         "w": 4,
         "l": 6,
-        "pf": 105.9,
-        "pa": 112.4,
-        "net": -6.5,
-        "total": 218.3
+        "pf": 106.8,
+        "pa": 113.4,
+        "net": -6.6,
+        "total": 220.2
       },
       "home_inj": {
         "out": 0,
-        "q": 2,
+        "q": 0,
+        "total_out": 0,
         "list": [
           "Payton Pritchard(Day-To-Day)",
           "Derrick White(Day-To-Day)"
         ]
       },
       "away_inj": {
-        "out": 3,
-        "q": 1,
+        "out": 1,
+        "q": 0,
+        "total_out": 3,
         "list": [
           "Alex Sarr(Day-To-Day)",
           "Tristan Vukcevic(Out)",
@@ -43,13 +45,13 @@
       },
       "b2b_home": 0,
       "b2b_away": 0,
-      "prob": 0.9191,
-      "pred_total": 216.3,
+      "prob": 0.7237,
+      "pred_total": 216.9,
       "ou_line": 216.5,
-      "diff": -0.2,
+      "diff": 0.4,
       "win_pick": "主",
       "ou_pick": "觀望",
-      "score": 41.91
+      "score": 22.37
     },
     {
       "date": "12/17 08:00",
@@ -59,30 +61,32 @@
         "n": 10,
         "w": 3,
         "l": 7,
-        "pf": 106.3,
-        "pa": 108.1,
-        "net": -1.8,
-        "total": 214.4
+        "pf": 108.0,
+        "pa": 109.4,
+        "net": -1.4,
+        "total": 217.4
       },
       "away_stat": {
         "n": 10,
         "w": 1,
         "l": 9,
-        "pf": 105.7,
-        "pa": 111.2,
-        "net": -5.5,
-        "total": 216.9
+        "pf": 107.5,
+        "pa": 114.8,
+        "net": -7.3,
+        "total": 222.3
       },
       "home_inj": {
         "out": 1,
         "q": 0,
+        "total_out": 1,
         "list": [
           "Kon Knueppel(Out)"
         ]
       },
       "away_inj": {
-        "out": 3,
+        "out": 1,
         "q": 0,
+        "total_out": 3,
         "list": [
           "Yanic Konan Niederhauser(Out)",
           "Bradley Beal(Out)",
@@ -91,13 +95,13 @@
       },
       "b2b_home": 0,
       "b2b_away": 0,
-      "prob": 0.6952,
-      "pred_total": 215.6,
+      "prob": 0.6309,
+      "pred_total": 219.8,
       "ou_line": 212.5,
-      "diff": 3.1,
+      "diff": 7.3,
       "win_pick": "主",
-      "ou_pick": "觀望",
-      "score": 19.52
+      "ou_pick": "大",
+      "score": 20.39
     },
     {
       "date": "12/17 08:00",
@@ -107,23 +111,24 @@
         "n": 10,
         "w": 5,
         "l": 5,
-        "pf": 105.1,
-        "pa": 102.7,
-        "net": 2.4,
-        "total": 207.8
+        "pf": 107.5,
+        "pa": 106.5,
+        "net": 1.0,
+        "total": 214.0
       },
       "away_stat": {
         "n": 10,
-        "w": 3,
-        "l": 7,
-        "pf": 110.8,
-        "pa": 114.6,
-        "net": -3.8,
-        "total": 225.4
+        "w": 5,
+        "l": 5,
+        "pf": 114.0,
+        "pa": 112.9,
+        "net": 1.1,
+        "total": 226.9
       },
       "home_inj": {
-        "out": 5,
+        "out": 1,
         "q": 0,
+        "total_out": 5,
         "list": [
           "Paul Reed(Out)",
           "Javonte Green(Out)",
@@ -133,8 +138,9 @@
         ]
       },
       "away_inj": {
-        "out": 4,
+        "out": 1,
         "q": 0,
+        "total_out": 4,
         "list": [
           "Luke Kennard(Out)",
           "Koa Peat(Out)",
@@ -144,13 +150,13 @@
       },
       "b2b_home": 0,
       "b2b_away": 0,
-      "prob": 0.6858,
-      "pred_total": 216.6,
+      "prob": 0.5289,
+      "pred_total": 220.4,
       "ou_line": 214.5,
-      "diff": 2.1,
-      "win_pick": "主",
-      "ou_pick": "觀望",
-      "score": 18.58
+      "diff": 5.9,
+      "win_pick": "觀望",
+      "ou_pick": "大",
+      "score": 5.9
     },
     {
       "date": "12/17 08:00",
@@ -160,23 +166,24 @@
         "n": 10,
         "w": 5,
         "l": 5,
-        "pf": 116.0,
-        "pa": 113.0,
-        "net": 3.0,
-        "total": 229.0
+        "pf": 118.2,
+        "pa": 114.1,
+        "net": 4.1,
+        "total": 232.3
       },
       "away_stat": {
         "n": 10,
-        "w": 6,
-        "l": 4,
-        "pf": 113.1,
-        "pa": 113.3,
-        "net": -0.2,
-        "total": 226.4
+        "w": 5,
+        "l": 5,
+        "pf": 109.6,
+        "pa": 113.8,
+        "net": -4.2,
+        "total": 223.4
       },
       "home_inj": {
-        "out": 3,
-        "q": 1,
+        "out": 1,
+        "q": 0,
+        "total_out": 3,
         "list": [
           "Johnny Furphy(Out)",
           "Tyrese Haliburton(Day-To-Day)",
@@ -185,8 +192,9 @@
         ]
       },
       "away_inj": {
-        "out": 3,
-        "q": 2,
+        "out": 1,
+        "q": 0,
+        "total_out": 3,
         "list": [
           "Stephen Curry(Day-To-Day)",
           "Draymond Green(Day-To-Day)",
@@ -197,13 +205,13 @@
       },
       "b2b_home": 0,
       "b2b_away": 0,
-      "prob": 0.5791,
-      "pred_total": 227.7,
+      "prob": 0.6213,
+      "pred_total": 227.8,
       "ou_line": 229.5,
-      "diff": -1.8,
-      "win_pick": "觀望",
+      "diff": -1.7,
+      "win_pick": "主",
       "ou_pick": "觀望",
-      "score": 0.0
+      "score": 12.13
     },
     {
       "date": "12/17 08:00",
@@ -213,23 +221,24 @@
         "n": 10,
         "w": 7,
         "l": 3,
-        "pf": 109.3,
-        "pa": 103.1,
-        "net": 6.2,
-        "total": 212.4
+        "pf": 112.5,
+        "pa": 104.2,
+        "net": 8.3,
+        "total": 216.7
       },
       "away_stat": {
         "n": 10,
         "w": 2,
         "l": 8,
-        "pf": 109.3,
-        "pa": 120.4,
-        "net": -11.1,
-        "total": 229.7
+        "pf": 111.0,
+        "pa": 120.3,
+        "net": -9.3,
+        "total": 231.3
       },
       "home_inj": {
-        "out": 5,
+        "out": 1,
         "q": 0,
+        "total_out": 5,
         "list": [
           "Noah Penda(Out)",
           "Jonathan Isaac(Out)",
@@ -241,19 +250,20 @@
       "away_inj": {
         "out": 1,
         "q": 0,
+        "total_out": 1,
         "list": [
           "Nae'Qwan Tomlin(Out)"
         ]
       },
       "b2b_home": 0,
       "b2b_away": 1,
-      "prob": 0.8814,
-      "pred_total": 221.1,
+      "prob": 0.8336,
+      "pred_total": 224.0,
       "ou_line": 217.5,
-      "diff": 3.6,
+      "diff": 6.5,
       "win_pick": "主",
-      "ou_pick": "觀望",
-      "score": 38.14
+      "ou_pick": "大",
+      "score": 39.86
     },
     {
       "date": "12/17 08:30",
@@ -261,25 +271,26 @@
       "home": "籃網",
       "home_stat": {
         "n": 10,
-        "w": 6,
-        "l": 4,
-        "pf": 111.0,
-        "pa": 112.7,
-        "net": -1.7,
-        "total": 223.7
+        "w": 5,
+        "l": 5,
+        "pf": 113.6,
+        "pa": 117.8,
+        "net": -4.2,
+        "total": 231.4
       },
       "away_stat": {
         "n": 10,
-        "w": 7,
-        "l": 3,
-        "pf": 114.2,
-        "pa": 107.5,
-        "net": 6.7,
-        "total": 221.7
+        "w": 5,
+        "l": 5,
+        "pf": 109.2,
+        "pa": 112.7,
+        "net": -3.5,
+        "total": 221.9
       },
       "home_inj": {
-        "out": 2,
-        "q": 1,
+        "out": 1,
+        "q": 0,
+        "total_out": 2,
         "list": [
           "Day'Ron Sharpe(Day-To-Day)",
           "Moritz Wagner(Out)",
@@ -287,8 +298,9 @@
         ]
       },
       "away_inj": {
-        "out": 3,
-        "q": 3,
+        "out": 1,
+        "q": 0,
+        "total_out": 3,
         "list": [
           "Sergio de Larrea(Out)",
           "P.J. Washington(Day-To-Day)",
@@ -300,10 +312,10 @@
       },
       "b2b_home": 0,
       "b2b_away": 0,
-      "prob": 0.4573,
-      "pred_total": 222.7,
+      "prob": 0.5223,
+      "pred_total": 226.6,
       "ou_line": 224.5,
-      "diff": -1.8,
+      "diff": 2.1,
       "win_pick": "觀望",
       "ou_pick": "觀望",
       "score": 0.0
@@ -314,25 +326,26 @@
       "home": "暴龍",
       "home_stat": {
         "n": 10,
-        "w": 5,
-        "l": 5,
-        "pf": 113.7,
-        "pa": 111.8,
-        "net": 1.9,
-        "total": 225.5
+        "w": 3,
+        "l": 7,
+        "pf": 110.9,
+        "pa": 113.0,
+        "net": -2.1,
+        "total": 223.9
       },
       "away_stat": {
         "n": 10,
-        "w": 7,
-        "l": 3,
-        "pf": 113.1,
-        "pa": 108.4,
-        "net": 4.7,
-        "total": 221.5
+        "w": 8,
+        "l": 2,
+        "pf": 116.3,
+        "pa": 108.2,
+        "net": 8.1,
+        "total": 224.5
       },
       "home_inj": {
-        "out": 2,
-        "q": 1,
+        "out": 1,
+        "q": 0,
+        "total_out": 2,
         "list": [
           "Collin Murray-Boyles(Day-To-Day)",
           "Kawhi Leonard(Out)",
@@ -340,8 +353,9 @@
         ]
       },
       "away_inj": {
-        "out": 3,
-        "q": 2,
+        "out": 1,
+        "q": 0,
+        "total_out": 3,
         "list": [
           "Luke Kornet(Day-To-Day)",
           "Dylan Harper(Day-To-Day)",
@@ -352,13 +366,13 @@
       },
       "b2b_home": 0,
       "b2b_away": 1,
-      "prob": 0.5258,
-      "pred_total": 223.5,
+      "prob": 0.3478,
+      "pred_total": 224.2,
       "ou_line": 218.5,
-      "diff": 5.0,
-      "win_pick": "觀望",
+      "diff": 5.7,
+      "win_pick": "客",
       "ou_pick": "大",
-      "score": 5.0
+      "score": 20.92
     },
     {
       "date": "12/17 09:00",
@@ -368,31 +382,33 @@
         "n": 10,
         "w": 6,
         "l": 4,
-        "pf": 114.1,
-        "pa": 115.5,
-        "net": -1.4,
-        "total": 229.6
+        "pf": 117.1,
+        "pa": 115.7,
+        "net": 1.4,
+        "total": 232.8
       },
       "away_stat": {
         "n": 10,
-        "w": 4,
-        "l": 6,
-        "pf": 114.4,
-        "pa": 116.2,
-        "net": -1.8,
-        "total": 230.6
+        "w": 5,
+        "l": 5,
+        "pf": 114.6,
+        "pa": 113.9,
+        "net": 0.7,
+        "total": 228.5
       },
       "home_inj": {
-        "out": 2,
+        "out": 1,
         "q": 0,
+        "total_out": 2,
         "list": [
           "Leonard Miller(Out)",
           "Caleb Wilson(Out)"
         ]
       },
       "away_inj": {
-        "out": 2,
+        "out": 1,
         "q": 0,
+        "total_out": 2,
         "list": [
           "Darryn Peterson(Out)",
           "Josh Green(Out)"
@@ -400,13 +416,13 @@
       },
       "b2b_home": 0,
       "b2b_away": 0,
-      "prob": 0.6149,
-      "pred_total": 230.1,
+      "prob": 0.5557,
+      "pred_total": 230.6,
       "ou_line": 235.5,
-      "diff": -5.4,
-      "win_pick": "主",
+      "diff": -4.9,
+      "win_pick": "觀望",
       "ou_pick": "小",
-      "score": 16.89
+      "score": 4.9
     },
     {
       "date": "12/17 09:00",
@@ -416,23 +432,24 @@
         "n": 10,
         "w": 6,
         "l": 4,
-        "pf": 109.1,
-        "pa": 104.9,
-        "net": 4.2,
-        "total": 214.0
+        "pf": 115.0,
+        "pa": 108.9,
+        "net": 6.1,
+        "total": 223.9
       },
       "away_stat": {
         "n": 10,
-        "w": 8,
-        "l": 2,
-        "pf": 116.7,
-        "pa": 111.4,
-        "net": 5.3,
-        "total": 228.1
+        "w": 9,
+        "l": 1,
+        "pf": 122.0,
+        "pa": 113.8,
+        "net": 8.2,
+        "total": 235.8
       },
       "home_inj": {
-        "out": 5,
-        "q": 1,
+        "out": 1,
+        "q": 0,
+        "total_out": 5,
         "list": [
           "Karim Lopez(Out)",
           "Lawson Lovering(Day-To-Day)",
@@ -444,20 +461,21 @@
       },
       "away_inj": {
         "out": 0,
-        "q": 1,
+        "q": 0,
+        "total_out": 0,
         "list": [
           "Nikola Jovic(Day-To-Day)"
         ]
       },
       "b2b_home": 0,
       "b2b_away": 0,
-      "prob": 0.4366,
-      "pred_total": 221.1,
+      "prob": 0.4279,
+      "pred_total": 229.8,
       "ou_line": 227.5,
-      "diff": -6.4,
+      "diff": 2.3,
       "win_pick": "觀望",
-      "ou_pick": "小",
-      "score": 6.4
+      "ou_pick": "觀望",
+      "score": 0.0
     },
     {
       "date": "12/17 09:00",
@@ -465,33 +483,35 @@
       "home": "鵜鶘",
       "home_stat": {
         "n": 10,
-        "w": 3,
-        "l": 7,
-        "pf": 112.0,
-        "pa": 114.9,
-        "net": -2.9,
-        "total": 226.9
+        "w": 2,
+        "l": 8,
+        "pf": 112.4,
+        "pa": 116.7,
+        "net": -4.3,
+        "total": 229.1
       },
       "away_stat": {
         "n": 10,
-        "w": 4,
-        "l": 6,
-        "pf": 110.4,
-        "pa": 111.4,
-        "net": -1.0,
-        "total": 221.8
+        "w": 5,
+        "l": 5,
+        "pf": 107.7,
+        "pa": 109.9,
+        "net": -2.2,
+        "total": 217.6
       },
       "home_inj": {
-        "out": 2,
+        "out": 1,
         "q": 0,
+        "total_out": 2,
         "list": [
           "Karlo Matkovic(Out)",
           "Bennedict Mathurin(Out)"
         ]
       },
       "away_inj": {
-        "out": 3,
+        "out": 1,
         "q": 0,
+        "total_out": 3,
         "list": [
           "Mohamed Diawara(Out)",
           "Jordan Clarkson(Out)",
@@ -500,10 +520,10 @@
       },
       "b2b_home": 0,
       "b2b_away": 0,
-      "prob": 0.5318,
-      "pred_total": 224.4,
+      "prob": 0.4529,
+      "pred_total": 223.4,
       "ou_line": 223.5,
-      "diff": 0.9,
+      "diff": -0.1,
       "win_pick": "觀望",
       "ou_pick": "觀望",
       "score": 0.0
@@ -516,23 +536,24 @@
         "n": 10,
         "w": 4,
         "l": 6,
-        "pf": 114.8,
-        "pa": 115.1,
-        "net": -0.3,
-        "total": 229.9
+        "pf": 115.3,
+        "pa": 113.8,
+        "net": 1.5,
+        "total": 229.1
       },
       "away_stat": {
         "n": 10,
         "w": 2,
         "l": 8,
-        "pf": 104.3,
-        "pa": 114.2,
-        "net": -9.9,
-        "total": 218.5
+        "pf": 103.9,
+        "pa": 116.0,
+        "net": -12.1,
+        "total": 219.9
       },
       "home_inj": {
-        "out": 4,
-        "q": 1,
+        "out": 1,
+        "q": 0,
+        "total_out": 4,
         "list": [
           "Isaiah Hartenstein(Day-To-Day)",
           "Jalen Williams(Out)",
@@ -543,7 +564,8 @@
       },
       "away_inj": {
         "out": 1,
-        "q": 1,
+        "q": 0,
+        "total_out": 1,
         "list": [
           "Keegan Murray(Day-To-Day)",
           "Ben Simmons(Out)"
@@ -551,13 +573,13 @@
       },
       "b2b_home": 0,
       "b2b_away": 0,
-      "prob": 0.6873,
-      "pred_total": 224.2,
+      "prob": 0.7156,
+      "pred_total": 224.5,
       "ou_line": 224.5,
-      "diff": -0.3,
+      "diff": 0.0,
       "win_pick": "主",
       "ou_pick": "觀望",
-      "score": 18.73
+      "score": 21.56
     },
     {
       "date": "12/17 09:30",
@@ -567,30 +589,32 @@
         "n": 10,
         "w": 7,
         "l": 3,
-        "pf": 117.8,
-        "pa": 110.4,
-        "net": 7.4,
-        "total": 228.2
+        "pf": 116.7,
+        "pa": 109.9,
+        "net": 6.8,
+        "total": 226.6
       },
       "away_stat": {
         "n": 10,
         "w": 4,
         "l": 6,
-        "pf": 111.1,
-        "pa": 118.8,
-        "net": -7.7,
-        "total": 229.9
+        "pf": 115.9,
+        "pa": 122.7,
+        "net": -6.8,
+        "total": 238.6
       },
       "home_inj": {
         "out": 0,
-        "q": 1,
+        "q": 0,
+        "total_out": 0,
         "list": [
           "Alperen Sengun(Day-To-Day)"
         ]
       },
       "away_inj": {
-        "out": 3,
-        "q": 2,
+        "out": 1,
+        "q": 0,
+        "total_out": 3,
         "list": [
           "Kasparas Jakucionis(Out)",
           "Nate Ament(Day-To-Day)",
@@ -601,13 +625,13 @@
       },
       "b2b_home": 0,
       "b2b_away": 0,
-      "prob": 0.8846,
-      "pred_total": 229.0,
+      "prob": 0.7586,
+      "pred_total": 232.6,
       "ou_line": 228.5,
-      "diff": 0.5,
+      "diff": 4.1,
       "win_pick": "主",
       "ou_pick": "觀望",
-      "score": 38.46
+      "score": 25.86
     },
     {
       "date": "12/17 10:30",
@@ -617,23 +641,24 @@
         "n": 10,
         "w": 8,
         "l": 2,
-        "pf": 117.8,
-        "pa": 110.7,
-        "net": 7.1,
-        "total": 228.5
+        "pf": 115.9,
+        "pa": 108.4,
+        "net": 7.5,
+        "total": 224.3
       },
       "away_stat": {
         "n": 10,
-        "w": 6,
-        "l": 4,
-        "pf": 109.2,
-        "pa": 107.0,
-        "net": 2.2,
-        "total": 216.2
+        "w": 7,
+        "l": 3,
+        "pf": 113.9,
+        "pa": 110.4,
+        "net": 3.5,
+        "total": 224.3
       },
       "home_inj": {
-        "out": 3,
-        "q": 2,
+        "out": 1,
+        "q": 0,
+        "total_out": 3,
         "list": [
           "Terrence Shannon Jr.(Day-To-Day)",
           "Jaylen Clark(Out)",
@@ -644,7 +669,8 @@
       },
       "away_inj": {
         "out": 1,
-        "q": 1,
+        "q": 0,
+        "total_out": 1,
         "list": [
           "Bronny James(Out)",
           "Luka Doncic(Day-To-Day)"
@@ -652,13 +678,13 @@
       },
       "b2b_home": 0,
       "b2b_away": 0,
-      "prob": 0.6249,
-      "pred_total": 222.3,
+      "prob": 0.592,
+      "pred_total": 224.3,
       "ou_line": 224.5,
-      "diff": -2.2,
-      "win_pick": "主",
+      "diff": -0.2,
+      "win_pick": "觀望",
       "ou_pick": "觀望",
-      "score": 12.49
+      "score": 0.0
     },
     {
       "date": "12/18 08:00",
@@ -668,23 +694,24 @@
         "n": 10,
         "w": 5,
         "l": 5,
-        "pf": 116.0,
-        "pa": 113.0,
-        "net": 3.0,
-        "total": 229.0
+        "pf": 118.2,
+        "pa": 114.1,
+        "net": 4.1,
+        "total": 232.3
       },
       "away_stat": {
         "n": 10,
-        "w": 5,
-        "l": 5,
-        "pf": 110.2,
-        "pa": 111.9,
-        "net": -1.7,
-        "total": 222.1
+        "w": 4,
+        "l": 6,
+        "pf": 110.7,
+        "pa": 112.9,
+        "net": -2.2,
+        "total": 223.6
       },
       "home_inj": {
-        "out": 3,
-        "q": 1,
+        "out": 1,
+        "q": 0,
+        "total_out": 3,
         "list": [
           "Johnny Furphy(Out)",
           "Tyrese Haliburton(Day-To-Day)",
@@ -693,8 +720,9 @@
         ]
       },
       "away_inj": {
-        "out": 5,
+        "out": 1,
         "q": 0,
+        "total_out": 5,
         "list": [
           "Damian Lillard(Out)",
           "Yang Hansen(Out)",
@@ -705,13 +733,13 @@
       },
       "b2b_home": 0,
       "b2b_away": 0,
-      "prob": 0.6124,
-      "pred_total": 225.6,
+      "prob": 0.6173,
+      "pred_total": 227.9,
       "ou_line": null,
       "diff": null,
       "win_pick": "主",
       "ou_pick": "觀望",
-      "score": 11.24
+      "score": 11.73
     },
     {
       "date": "12/18 08:00",
@@ -719,25 +747,26 @@
       "home": "76人",
       "home_stat": {
         "n": 10,
-        "w": 4,
-        "l": 6,
-        "pf": 104.0,
-        "pa": 111.8,
-        "net": -7.8,
-        "total": 215.8
+        "w": 5,
+        "l": 5,
+        "pf": 110.8,
+        "pa": 118.8,
+        "net": -8.0,
+        "total": 229.6
       },
       "away_stat": {
         "n": 10,
-        "w": 7,
-        "l": 3,
-        "pf": 114.2,
-        "pa": 107.5,
-        "net": 6.7,
-        "total": 221.7
+        "w": 5,
+        "l": 5,
+        "pf": 109.2,
+        "pa": 112.7,
+        "net": -3.5,
+        "total": 221.9
       },
       "home_inj": {
-        "out": 3,
+        "out": 1,
         "q": 0,
+        "total_out": 3,
         "list": [
           "Jaylen Brown(Out)",
           "Dean Wade(Out)",
@@ -745,8 +774,9 @@
         ]
       },
       "away_inj": {
-        "out": 3,
-        "q": 3,
+        "out": 1,
+        "q": 0,
+        "total_out": 3,
         "list": [
           "Sergio de Larrea(Out)",
           "P.J. Washington(Day-To-Day)",
@@ -758,13 +788,13 @@
       },
       "b2b_home": 0,
       "b2b_away": 0,
-      "prob": 0.3178,
-      "pred_total": 218.8,
+      "prob": 0.4805,
+      "pred_total": 225.8,
       "ou_line": null,
       "diff": null,
-      "win_pick": "客",
+      "win_pick": "觀望",
       "ou_pick": "觀望",
-      "score": 18.22
+      "score": 0.0
     },
     {
       "date": "12/18 10:00",
@@ -774,30 +804,32 @@
         "n": 10,
         "w": 5,
         "l": 5,
-        "pf": 116.8,
-        "pa": 119.9,
-        "net": -3.1,
-        "total": 236.7
+        "pf": 115.7,
+        "pa": 119.0,
+        "net": -3.3,
+        "total": 234.7
       },
       "away_stat": {
         "n": 10,
         "w": 6,
         "l": 4,
-        "pf": 108.7,
-        "pa": 106.7,
-        "net": 2.0,
-        "total": 215.4
+        "pf": 115.3,
+        "pa": 113.8,
+        "net": 1.5,
+        "total": 229.1
       },
       "home_inj": {
         "out": 1,
         "q": 0,
+        "total_out": 1,
         "list": [
           "Spencer Jones(Out)"
         ]
       },
       "away_inj": {
-        "out": 5,
+        "out": 1,
         "q": 0,
+        "total_out": 5,
         "list": [
           "Mouhamed Gueye(Out)",
           "CJ McCollum(Out)",
@@ -808,8 +840,8 @@
       },
       "b2b_home": 0,
       "b2b_away": 0,
-      "prob": 0.5127,
-      "pred_total": 226.0,
+      "prob": 0.4592,
+      "pred_total": 231.9,
       "ou_line": null,
       "diff": null,
       "win_pick": "觀望",
@@ -818,9 +850,9 @@
     }
   ],
   "backtest": {
-    "win_sig": 122,
-    "win_hit": 76,
-    "win_rate": 62.3,
+    "win_sig": 89,
+    "win_hit": 51,
+    "win_rate": 57.3,
     "ou_sig": 0,
     "ou_hit": 0,
     "ou_rate": null
