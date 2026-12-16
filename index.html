@@ -9,7 +9,7 @@
   .wrap{max-width:900px;margin:0 auto;padding:12px}
   h1{font-size:20px;margin:12px 0 6px}
   .sub{font-size:12px;color:#6b7280;margin-bottom:12px}
-  .bt{background:#fff;border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:13px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+  .bt{background:#fff;border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:13px;box-shadow:0 1px 2px rgba(0,0,0,.06);line-height:1.5}
   .card{background:#fff;border-radius:12px;padding:12px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
   .head{display:flex;justify-content:space-between;font-weight:700;font-size:15px;margin-bottom:6px}
   .time{font-size:12px;color:#6b7280}
@@ -20,8 +20,9 @@
   .home{background:#dbeafe;color:#1e40af}
   .away{background:#fef3c7;color:#92400e}
   .watch{background:#f3f4f6;color:#4b5563}
-  .inj{font-size:12px;color:#b91c1c;margin-top:6px;line-height:1.4}
+  .inj{font-size:12px;color:#b91c1c;margin-top:6px;line-height:1.45}
   .sec{font-size:14px;font-weight:700;margin:16px 0 8px}
+  .note{font-size:12px;color:#6b7280;margin-bottom:8px}
 </style>
 </head>
 <body>
@@ -31,6 +32,7 @@
   <div class="bt" id="backtest"></div>
   <div id="highSec"></div>
   <div class="sec">今日／明日全部賽事</div>
+  <div class="note">傷病名單有 * 號者為主力球員（場均得分前段或上場時間高）</div>
   <div id="allGames"></div>
 </div>
 <script>
@@ -39,9 +41,16 @@ async function load(){
   const data = await res.json();
   document.getElementById('updated').textContent = '更新時間：' + data.updated + '（台北）';
   const bt = data.backtest;
+
+  const winText = bt.win_sig > 0
+    ? ('勝負訊號 ' + bt.win_sig + ' 場（命中 ' + bt.win_hit + '，' + (bt.win_rate ?? '-') + '%）')
+    : '勝負訊號：近30天無達標場次';
+  const ouText = bt.ou_sig > 0
+    ? ('大小訊號 ' + bt.ou_sig + ' 場（命中 ' + bt.ou_hit + '，' + (bt.ou_rate ?? '-') + '%）')
+    : '大小回測：歷史完賽無盤口線（當日預測仍正常計算）';
+
   document.getElementById('backtest').innerHTML =
-    '近30天回測：勝負訊號 ' + bt.win_sig + ' 場（命中 ' + bt.win_hit + '，' + (bt.win_rate ?? '-') + '%）｜' +
-    '大小訊號 ' + bt.ou_sig + ' 場（命中 ' + bt.ou_hit + '，' + (bt.ou_rate ?? '-') + '%）';
+    '近30天回測：' + winText + '｜' + ouText;
 
   const games = data.games.slice().sort((a,b)=>b.score-a.score);
   const high = games.filter(g => g.win_pick !== '觀望' || g.ou_pick !== '觀望').slice(0,5);
@@ -54,6 +63,7 @@ async function load(){
                     g.ou_pick==='小' ? '<span class="badge small">大小：小</span>' : '';
     const injH = g.home_inj.list.length ? g.home_inj.list.join('、') : '無';
     const injA = g.away_inj.list.length ? g.away_inj.list.join('、') : '無';
+
     return `<div class="card">
       <div class="head"><span>${g.away} @ ${g.home}</span><span class="time">${g.date}</span></div>
       <div>
