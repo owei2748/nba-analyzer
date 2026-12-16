@@ -7,7 +7,9 @@ from concurrent.futures import ThreadPoolExecutor
 
 TZ_OFFSET = datetime.timezone(datetime.timedelta(hours=8))
 ET_OFFSET = datetime.timezone(datetime.timedelta(hours=-5))
-HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36"}
+HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36"
+}
 
 TEAM_MAP = {
     "Atlanta Hawks": "老鷹", "Boston Celtics": "塞爾提克", "Brooklyn Nets": "籃網",
@@ -33,6 +35,7 @@ ABBR_MAP = {
     "UTA": "爵士", "UTAH": "爵士", "WSH": "巫師", "WAS": "巫師"
 }
 
+
 def fetch_json(url):
     for _ in range(3):
         try:
@@ -42,6 +45,7 @@ def fetch_json(url):
         except Exception:
             time.sleep(1)
     return None
+
 
 def cn_from_str(name):
     if not name:
@@ -56,6 +60,7 @@ def cn_from_str(name):
         return ABBR_MAP[up]
     return name
 
+
 def cn_name(team):
     full = team.get("displayName", "")
     short = team.get("shortDisplayName", "")
@@ -67,9 +72,11 @@ def cn_name(team):
             return v
     return ABBR_MAP.get(abbr, short or full)
 
+
 def season_start_year():
     now = datetime.datetime.now(TZ_OFFSET)
     return now.year if now.month >= 8 else now.year - 1
+
 
 def is_cup_championship(ev, comp):
     texts = [str(ev.get("name") or ""), str(ev.get("shortName") or "")]
@@ -80,10 +87,12 @@ def is_cup_championship(ev, comp):
     t = " ".join(texts).lower()
     return ("cup championship" in t) or ("in-season tournament championship" in t)
 
+
 def fetch_day(date_str):
     url = f"https://site.web.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates={date_str}"
     data = fetch_json(url)
     return data.get("events", []) if data else []
+
 
 def parse_odds(comp):
     odds_list = comp.get("odds") or []
@@ -95,6 +104,7 @@ def parse_odds(comp):
             except Exception:
                 pass
     return None
+
 
 def get_key_players_map():
     base_year = season_start_year()
@@ -124,7 +134,6 @@ def get_key_players_map():
                 continue
 
             stats = {}
-            # ESPN byathlete 的數值在 categories 裡
             for cat in (a.get("categories") or []):
                 for st in (cat.get("statistics") or []):
                     k = st.get("name") or st.get("shortName")
@@ -161,6 +170,7 @@ def get_key_players_map():
         key_map[team_cn] = keys
     return key_map
 
+
 def is_key_player(name, key_names):
     if not key_names:
         return False
@@ -173,6 +183,7 @@ def is_key_player(name, key_names):
         if parts and len(parts[-1]) >= 3 and parts[-1] in low:
             return True
     return False
+
 
 def fetch_injuries(key_map):
     data = fetch_json("https://site.web.api.espn.com/apis/site/v2/sports/basketball/nba/injuries")
@@ -213,6 +224,7 @@ def fetch_injuries(key_map):
         }
     return out
 
+
 def stats_last10(games, team_cn):
     gs = [g for g in games if team_cn in (g["home"], g["away"])]
     gs.sort(key=lambda x: x["dt"])
@@ -235,6 +247,7 @@ def stats_last10(games, team_cn):
     pa = round(pa_sum / n, 1)
     return {"n": n, "w": w, "l": n - w, "pf": pf, "pa": pa, "net": round(pf - pa, 1), "total": round(pf + pa, 1)}
 
+
 def predict(h, a, b2b_h, b2b_a, h_inj, a_inj):
     h_wp = h["w"] / max(1, h["n"])
     a_wp = a["w"] / max(1, a["n"])
@@ -253,6 +266,7 @@ def predict(h, a, b2b_h, b2b_a, h_inj, a_inj):
     prob = max(0.08, min(0.92, prob))
     pred_total = round((h["pf"] + h["pa"] + a["pf"] + a["pa"]) / 2.0, 1)
     return round(prob, 4), pred_total
+
 
 def main():
     now_tw = datetime.datetime.now(TZ_OFFSET)
@@ -377,9 +391,11 @@ def main():
         if ou_pick != "觀望" and diff is not None:
             score += abs(diff)
 
-                g_tw_dt = g["dt"].astimezone(TZ_OFFSET)
+        # 計算今日/明日標籤
+        g_tw_dt = g["dt"].astimezone(TZ_OFFSET)
         g_tw_date = g_tw_dt.date()
         day_tag = "今日" if g_tw_date == today_date else "明日"
+
         output_games.append({
             "date": g_tw_dt.strftime("%m/%d %H:%M"),
             "ts": g_tw_dt.strftime("%Y%m%d%H%M"),
@@ -448,6 +464,7 @@ def main():
         json.dump(output, f, ensure_ascii=False, indent=2)
 
     print("完成，場次:", len(output_games), "回測:", bt_out)
+
 
 if __name__ == "__main__":
     main()
