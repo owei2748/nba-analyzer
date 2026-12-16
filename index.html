@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NBA 近10場數據分析</title>
+<style>
+  body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#f5f7fa;margin:0;color:#1f2937}
+  .wrap{max-width:900px;margin:0 auto;padding:12px}
+  h1{font-size:20px;margin:12px 0 6px}
+  .sub{font-size:12px;color:#6b7280;margin-bottom:12px}
+  .bt{background:#fff;border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:13px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+  .card{background:#fff;border-radius:12px;padding:12px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .head{display:flex;justify-content:space-between;font-weight:700;font-size:15px;margin-bottom:6px}
+  .time{font-size:12px;color:#6b7280}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;font-size:13px}
+  .badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;margin:2px 4px 2px 0}
+  .big{background:#dcfce7;color:#166534}
+  .small{background:#fee2e2;color:#991b1b}
+  .home{background:#dbeafe;color:#1e40af}
+  .away{background:#fef3c7;color:#92400e}
+  .watch{background:#f3f4f6;color:#4b5563}
+  .inj{font-size:12px;color:#b91c1c;margin-top:6px;line-height:1.4}
+  .sec{font-size:14px;font-weight:700;margin:16px 0 8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>NBA 近10場數據分析</h1>
+  <div class="sub" id="updated">載入中...</div>
+  <div class="bt" id="backtest"></div>
+  <div id="highSec"></div>
+  <div class="sec">今日／明日全部賽事</div>
+  <div id="allGames"></div>
+</div>
+<script>
+async function load(){
+  const res = await fetch('data.json?t=' + Date.now());
+  const data = await res.json();
+  document.getElementById('updated').textContent = '更新時間：' + data.updated + '（台北）';
+  const bt = data.backtest;
+  document.getElementById('backtest').innerHTML =
+    '近30天回測：勝負訊號 ' + bt.win_sig + ' 場（命中 ' + bt.win_hit + '，' + (bt.win_rate ?? '-') + '%）｜' +
+    '大小訊號 ' + bt.ou_sig + ' 場（命中 ' + bt.ou_hit + '，' + (bt.ou_rate ?? '-') + '%）';
+
+  const games = data.games.slice().sort((a,b)=>b.score-a.score);
+  const high = games.filter(g => g.win_pick !== '觀望' || g.ou_pick !== '觀望').slice(0,5);
+
+  function card(g){
+    const h = g.home_stat, a = g.away_stat;
+    const winBadge = g.win_pick==='主' ? '<span class="badge home">勝負：主</span>' :
+                     g.win_pick==='客' ? '<span class="badge away">勝負：客</span>' : '';
+    const ouBadge = g.ou_pick==='大' ? '<span class="badge big">大小：大</span>' :
+                    g.ou_pick==='小' ? '<span class="badge small">大小：小</span>' : '';
+    const injH = g.home_inj.list.length ? g.home_inj.list.join('、') : '無';
+    const injA = g.away_inj.list.length ? g.away_inj.list.join('、') : '無';
+    return `<div class="card">
+      <div class="head"><span>${g.away} @ ${g.home}</span><span class="time">${g.date}</span></div>
+      <div>
+        ${winBadge}${ouBadge}
+        <span class="badge watch">主勝率 ${(g.prob*100).toFixed(1)}%</span>
+        <span class="badge watch">預測總分 ${g.pred_total}</span>
+        ${g.ou_line ? `<span class="badge watch">盤口 ${g.ou_line}（差 ${g.diff>0?'+':''}${g.diff}）</span>` : ''}
+      </div>
+      <div class="grid" style="margin-top:8px">
+        <div>${g.away} 近10：${a.w}-${a.l}｜得 ${a.pf} / 失 ${a.pa}</div>
+        <div>${g.home} 近10：${h.w}-${h.l}｜得 ${h.pf} / 失 ${h.pa}</div>
+        <div>背靠背：客 ${g.b2b_away ? '是' : '否'}｜主 ${g.b2b_home ? '是' : '否'}</div>
+        <div></div>
+      </div>
+      <div class="inj">客傷病：${injA}<br>主傷病：${injH}</div>
+    </div>`;
+  }
+
+  document.getElementById('highSec').innerHTML =
+    '<div class="sec">🔥 高訊號候選（前 5 場）</div>' +
+    (high.length ? high.map(card).join('') : '<div class="card">今日無高訊號</div>');
+
+  document.getElementById('allGames').innerHTML = games.map(card).join('');
+}
+load();
+</script>
+</body>
+</html>
