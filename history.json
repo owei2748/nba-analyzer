@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-17 11:24",
+  "updated": "2026-12-17 12:32",
   "records": [
     {
       "id": "401910132",
@@ -90,10 +90,17 @@
       "diff": 0.5,
       "ou_pick": "觀望",
       "score": 32.01,
-      "completed": false,
-      "win_hit": null,
+      "completed": true,
+      "win_hit": true,
       "ou_hit": null,
-      "spread_line": -16.5
+      "spread_line": -16.5,
+      "hs": 122.0,
+      "as": 111.0,
+      "actual_winner": "主",
+      "actual_total": 233.0,
+      "actual_margin_home": 11.0,
+      "spread_hit": null,
+      "ml_hit": null
     },
     {
       "id": "401910124",
@@ -109,9 +116,16 @@
       "diff": -5.4,
       "ou_pick": "小",
       "score": 15.94,
-      "completed": false,
-      "win_hit": null,
-      "ou_hit": null
+      "completed": true,
+      "win_hit": true,
+      "ou_hit": true,
+      "hs": 131.0,
+      "as": 96.0,
+      "actual_winner": "主",
+      "actual_total": 227.0,
+      "actual_margin_home": 35.0,
+      "spread_hit": null,
+      "ml_hit": null
     },
     {
       "id": "401910125",
@@ -127,9 +141,16 @@
       "diff": -6.4,
       "ou_pick": "小",
       "score": 6.4,
-      "completed": false,
+      "completed": true,
       "win_hit": null,
-      "ou_hit": null
+      "ou_hit": true,
+      "hs": 113.0,
+      "as": 106.0,
+      "actual_winner": "主",
+      "actual_total": 219.0,
+      "actual_margin_home": 7.0,
+      "spread_hit": null,
+      "ml_hit": null
     },
     {
       "id": "401910126",
@@ -145,9 +166,16 @@
       "diff": -0.1,
       "ou_pick": "觀望",
       "score": 0.0,
-      "completed": false,
+      "completed": true,
       "win_hit": null,
-      "ou_hit": null
+      "ou_hit": null,
+      "hs": 113.0,
+      "as": 114.0,
+      "actual_winner": "客",
+      "actual_total": 227.0,
+      "actual_margin_home": -1.0,
+      "spread_hit": null,
+      "ml_hit": null
     },
     {
       "id": "401910127",
@@ -163,9 +191,16 @@
       "diff": -0.3,
       "ou_pick": "觀望",
       "score": 0.0,
-      "completed": false,
+      "completed": true,
       "win_hit": null,
-      "ou_hit": null
+      "ou_hit": null,
+      "hs": 113.0,
+      "as": 102.0,
+      "actual_winner": "主",
+      "actual_total": 215.0,
+      "actual_margin_home": 11.0,
+      "spread_hit": null,
+      "ml_hit": null
     },
     {
       "id": "401910122",
