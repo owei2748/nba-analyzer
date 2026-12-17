@@ -3,17 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>NBA 近10場數據分析</title>
+<title>NBA 睡前數據分析</title>
 <style>
   :root{
-    --bg:#f3f5f9; --card:#ffffff; --text:#111827; --muted:#6b7280;
-    --line:#e5e7eb; --blue:#2563eb; --blue-bg:#dbeafe; --orange:#b45309; --orange-bg:#fef3c7;
-    --green:#15803d; --green-bg:#dcfce7; --red:#b91c1c; --red-bg:#fee2e2; --gray-bg:#f3f4f6;
+    --bg:#f3f5f9; --card:#fff; --text:#111827; --muted:#6b7280;
+    --line:#e5e7eb; --blue:#2563eb; --blue-bg:#dbeafe;
+    --orange:#b45309; --orange-bg:#fef3c7;
+    --green:#15803d; --green-bg:#dcfce7;
+    --red:#b91c1c; --red-bg:#fee2e2;
+    --purple:#6d28d9; --purple-bg:#ede9fe;
+    --gray-bg:#f3f4f6;
   }
   *{box-sizing:border-box}
   body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC",sans-serif;background:var(--bg);margin:0;color:var(--text)}
   .wrap{max-width:860px;margin:0 auto;padding:14px 12px 40px}
-  h1{font-size:21px;margin:0 0 6px;letter-spacing:.2px}
+  h1{font-size:20px;margin:0 0 4px}
   .topbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0 10px;flex-wrap:wrap}
   .sub{font-size:12px;color:var(--muted)}
   .btn{border:0;background:var(--blue);color:#fff;font-weight:700;font-size:13px;padding:8px 13px;border-radius:10px;cursor:pointer}
@@ -21,31 +25,34 @@
   .tabs{display:flex;gap:8px;margin:8px 0 14px}
   .tab{flex:1;border:0;background:#e5e7eb;color:#374151;font-weight:800;font-size:14px;padding:10px 12px;border-radius:12px;cursor:pointer}
   .tab.active{background:var(--blue);color:#fff}
-  .bt{background:var(--card);border-radius:14px;padding:11px 14px;margin-bottom:16px;font-size:13px;box-shadow:0 1px 2px rgba(0,0,0,.05);line-height:1.55;border:1px solid rgba(0,0,0,.03)}
-  .sec{font-size:16px;font-weight:800;margin:22px 0 10px;display:flex;align-items:center;gap:6px}
+  .bt{background:var(--card);border-radius:14px;padding:11px 14px;margin-bottom:14px;font-size:12.5px;box-shadow:0 1px 2px rgba(0,0,0,.05);line-height:1.6;border:1px solid rgba(0,0,0,.03)}
+  .sec{font-size:16px;font-weight:800;margin:20px 0 10px;display:flex;align-items:center;gap:6px}
   .card{background:var(--card);border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 2px 8px rgba(17,24,39,.06);border:1px solid rgba(0,0,0,.04)}
   .card-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
   .matchup{font-weight:800;font-size:16px}
   .time{font-size:12px;color:var(--muted);white-space:nowrap}
-  .picks{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 12px}
-  .pill{padding:5px 11px;border-radius:999px;font-size:13px;font-weight:800}
+  .picks{display:flex;gap:6px;flex-wrap:wrap;margin:9px 0 11px}
+  .pill{padding:4px 10px;border-radius:999px;font-size:12.5px;font-weight:800}
   .pill.home{background:var(--blue-bg);color:var(--blue)}
   .pill.away{background:var(--orange-bg);color:var(--orange)}
   .pill.big{background:var(--green-bg);color:var(--green)}
   .pill.small{background:var(--red-bg);color:var(--red)}
+  .pill.spread{background:var(--purple-bg);color:var(--purple)}
+  .pill.ml{background:#fff7ed;color:#c2410c;border:1px solid #fed7aa}
   .pill.watch{background:var(--gray-bg);color:#4b5563}
   .pill.hit{background:var(--green-bg);color:var(--green)}
   .pill.miss{background:var(--red-bg);color:var(--red)}
+  .pill.warn{background:#fef2f2;color:#b91c1c;border:1px solid #fecaca}
   .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
   .metric{background:#f8fafc;border-radius:10px;padding:8px 9px;text-align:center}
   .metric .label{font-size:11px;color:var(--muted);margin-bottom:2px}
   .metric .val{font-size:15px;font-weight:800}
   .teams{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px;margin-bottom:10px}
   .team-box{background:#f8fafc;border-radius:10px;padding:8px 9px}
-  .team-box .name{font-weight:700;margin-bottom:3px}
+  .team-box .name{font-weight:700;margin-bottom:3px;font-size:13px}
   .team-box .stat{color:#374151;font-size:12px;line-height:1.45}
-  .meta-row{display:flex;gap:8px;flex-wrap:wrap;font-size:12px;color:#374151;margin-bottom:8px}
-  .tag{background:#f3f4f6;padding:3px 8px;border-radius:999px}
+  .meta-row{display:flex;gap:6px;flex-wrap:wrap;font-size:12px;color:#374151;margin-bottom:6px}
+  .tag{background:#f3f4f6;padding:3px 8px;border-radius:999px;font-size:11.5px}
   details{border-top:1px solid var(--line);padding-top:8px;margin-top:4px}
   summary{cursor:pointer;font-size:12px;font-weight:700;color:var(--red)}
   .inj{font-size:12px;color:#7f1d1d;margin-top:6px;line-height:1.5;word-break:break-word}
@@ -55,14 +62,16 @@
   .sum-box .t{font-size:11px;color:var(--muted);margin-bottom:4px}
   .sum-box .v{font-size:15px;font-weight:800}
   .row-card{background:#fff;border-radius:12px;padding:10px 12px;margin-bottom:8px;box-shadow:0 1px 2px rgba(0,0,0,.05);font-size:13px}
-  .row-top{display:flex;justify-content:space-between;font-weight:700;margin-bottom:4px}
+  .row-top{display:flex;justify-content:space-between;font-weight:700;margin-bottom:4px;gap:6px}
   .row-line{font-size:12px;color:#374151;line-height:1.55}
   .hidden{display:none}
+  .top-pick{background:linear-gradient(180deg,#ffffff 0%,#f8fafc 100%);border:2px solid #93c5fd}
+  .reason{font-size:12px;color:#374151;margin-top:6px;line-height:1.5}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>NBA 近10場數據分析</h1>
+  <h1>NBA 睡前數據分析</h1>
   <div class="topbar">
     <div class="sub" id="updated">載入中...</div>
     <button class="btn" id="refreshBtn" onclick="load()">重新整理</button>
@@ -75,6 +84,8 @@
 
   <div id="viewToday">
     <div class="bt" id="backtest"></div>
+    <div id="topPicks"></div>
+    <div id="gtdWarn"></div>
     <div id="highToday"></div>
     <div id="highTomorrow"></div>
     <div id="allToday"></div>
@@ -107,30 +118,43 @@ function formatTWTime(str){
   return `${Number(m[2])}/${Number(m[3])} ${m[4]}:${m[5]}`;
 }
 
-function injSummary(inj){
-  return {
-    out: inj?.out || 0,
-    q: inj?.q || 0,
-    totalOut: inj?.total_out || 0
-  };
-}
+function pct(v){ return v===null || v===undefined ? '-' : (v*100).toFixed(1)+'%'; }
+function fixed1(v){ return v===null || v===undefined ? '-' : Number(v).toFixed(1); }
+function signed1(v){ if(v===null || v===undefined) return '-'; return (v>0?'+':'')+Number(v).toFixed(1); }
+
+function pill(text, cls){ return `<span class="pill ${cls}">${text}</span>`; }
 
 function pickPills(g){
-  const winPill = g.win_pick==='主' ? '<span class="pill home">主勝</span>' :
-                  g.win_pick==='客' ? '<span class="pill away">客勝</span>' : '';
-  const ouPill = g.ou_pick==='大' ? '<span class="pill big">大分</span>' :
-                 g.ou_pick==='小' ? '<span class="pill small">小分</span>' : '';
-  const watchPill = (!winPill && !ouPill) ? '<span class="pill watch">觀望</span>' : '';
-  return winPill + ouPill + watchPill;
+  let html = '';
+  if(g.win_pick==='主') html += pill('獨贏：主','home');
+  if(g.win_pick==='客') html += pill('獨贏：客','away');
+  if(g.spread_pick==='主') html += pill(`讓分：主 ${g.spread_text||''}`,'spread');
+  if(g.spread_pick==='客') html += pill(`讓分：客 ${g.spread_text||''}`,'spread');
+  if(g.ml_pick==='主') html += pill(`獨贏高賠：主 (${g.home_dec||'-'})`,'ml');
+  if(g.ml_pick==='客') html += pill(`獨贏高賠：客 (${g.away_dec||'-'})`,'ml');
+  if(g.ou_pick==='大') html += pill('大小：大','big');
+  if(g.ou_pick==='小') html += pill('大小：小','small');
+  if(g.gtg_risk) html += pill('主力成疑 ⚠️','warn');
+  if(!html) html = pill('觀望','watch');
+  return html;
 }
 
-function card(g){
+function injSummary(inj){
+  return { out: inj?.out || 0, q: inj?.q || 0 };
+}
+
+function card(g, extraClass=''){
   const h = g.home_stat, a = g.away_stat;
+  const hs = g.home_season, as = g.away_season;
   const hi = injSummary(g.home_inj), ai = injSummary(g.away_inj);
   const injHomeTxt = g.home_inj.list.length ? g.home_inj.list.join('、') : '無';
   const injAwayTxt = g.away_inj.list.length ? g.away_inj.list.join('、') : '無';
 
-  return `<div class="card">
+  const marketLine = g.spread_line !== null && g.spread_line !== undefined
+    ? `讓分 ${g.spread_line>0?'+':''}${g.spread_line}`
+    : '讓分 無';
+
+  return `<div class="card ${extraClass}">
     <div class="card-top">
       <div class="matchup">${g.away} @ ${g.home}</div>
       <div class="time">${g.date}</div>
@@ -138,27 +162,29 @@ function card(g){
     <div class="picks">${pickPills(g)}</div>
 
     <div class="metrics">
-      <div class="metric"><div class="label">主勝率</div><div class="val">${(g.prob*100).toFixed(1)}%</div></div>
-      <div class="metric"><div class="label">預測總分</div><div class="val">${g.pred_total}</div></div>
-      <div class="metric"><div class="label">盤口 / 差</div><div class="val">${g.ou_line ?? '-'}${g.diff!==null && g.diff!==undefined ? ` (${g.diff>0?'+':''}${g.diff})` : ''}</div></div>
+      <div class="metric"><div class="label">主勝率</div><div class="val">${pct(g.prob)}</div></div>
+      <div class="metric"><div class="label">預測分差(主-客)</div><div class="val">${signed1(g.pred_margin)}</div></div>
+      <div class="metric"><div class="label">預測總分 / 盤口</div><div class="val">${fixed1(g.pred_total)} / ${g.ou_line??'-'}</div></div>
     </div>
 
     <div class="teams">
       <div class="team-box">
         <div class="name">${g.away}（客）</div>
-        <div class="stat">近10：${a.w}-${a.l}<br>得 ${a.pf} / 失 ${a.pa}</div>
+        <div class="stat">近10：${a.w}-${a.l}｜得 ${a.pf} / 失 ${a.pa}<br>整季：${as.w}-${as.l}｜淨 ${signed1(as.net)}</div>
       </div>
       <div class="team-box">
         <div class="name">${g.home}（主）</div>
-        <div class="stat">近10：${h.w}-${h.l}<br>得 ${h.pf} / 失 ${h.pa}</div>
+        <div class="stat">近10：${h.w}-${h.l}｜得 ${h.pf} / 失 ${h.pa}<br>整季：${hs.w}-${hs.l}｜淨 ${signed1(hs.net)}</div>
       </div>
     </div>
 
     <div class="meta-row">
-      <span class="tag">客背靠背：${g.b2b_away ? '是' : '否'}</span>
-      <span class="tag">主背靠背：${g.b2b_home ? '是' : '否'}</span>
-      <span class="tag">客主力傷：Out ${ai.out} / 疑 ${ai.q}</span>
-      <span class="tag">主主力傷：Out ${hi.out} / 疑 ${hi.q}</span>
+      <span class="tag">${marketLine}（差 ${signed1(g.spread_diff)}）</span>
+      <span class="tag">總分差 ${signed1(g.diff)}</span>
+      <span class="tag">客背靠背：${g.b2b_away?'是':'否'}</span>
+      <span class="tag">主背靠背：${g.b2b_home?'是':'否'}</span>
+      <span class="tag">客主力傷 Out ${ai.out} / 疑 ${ai.q}</span>
+      <span class="tag">主主力傷 Out ${hi.out} / 疑 ${hi.q}</span>
     </div>
 
     <details>
@@ -168,19 +194,51 @@ function card(g){
   </div>`;
 }
 
+function topPickCard(c){
+  const pickCls = c.pick==='主'||c.pick==='大' ? 'home' : (c.pick==='客'||c.pick==='小' ? 'away' : 'watch');
+  const marketCls = c.market==='讓分' ? 'spread' : (c.market==='大小分' ? 'big' : 'ml');
+  const reason = c.market==='讓分'
+    ? `模型預測分差 ${signed1(c.pred_margin)}，市場讓分 ${c.spread_line??'-'}，差距 ${signed1(c.spread_diff)}。`
+    : (c.market==='大小分'
+      ? `模型預測總分 ${fixed1(c.pred_total)}，盤口 ${c.ou_line??'-'}，差距 ${signed1(c.ou_diff)}。`
+      : `模型勝率 ${pct(c.prob)}，市場隱含 / 賠率見下方，模型優勢 ${pct(c.edge)}。`);
+
+  return `<div class="card top-pick">
+    <div class="card-top">
+      <div class="matchup">${c.away} @ ${c.home}</div>
+      <div class="time">${c.date}</div>
+    </div>
+    <div class="picks">
+      ${pill(c.market, marketCls)}
+      ${pill('推薦：' + c.pick, pickCls)}
+      ${pill(c.line_text || '', 'watch')}
+      ${pill('信心 ' + c.confidence_score, 'watch')}
+    </div>
+    <div class="reason">${reason}</div>
+  </div>`;
+}
+
 function hitPill(val, label){
-  if(val === true) return `<span class="pill hit">${label}：中</span>`;
-  if(val === false) return `<span class="pill miss">${label}：沒中</span>`;
-  return `<span class="pill watch">${label}：觀望</span>`;
+  if(val === true) return pill(`${label}：中`, 'hit');
+  if(val === false) return pill(`${label}：沒中`, 'miss');
+  return pill(`${label}：觀望`, 'watch');
 }
 
 function recordRow(r, isBacktest){
-  const winPill = r.win_pick === '主' ? '<span class="pill home">主勝</span>' :
-                  r.win_pick === '客' ? '<span class="pill away">客勝</span>' : '<span class="pill watch">勝負觀望</span>';
-  const ouPill = r.ou_pick === '大' ? '<span class="pill big">大分</span>' :
-                 r.ou_pick === '小' ? '<span class="pill small">小分</span>' : '';
-  const winRes = hitPill(r.win_hit, '勝負');
-  const ouRes = (r.ou_pick === '大' || r.ou_pick === '小') ? hitPill(r.ou_hit, '大小') : '';
+  let pills = '';
+  if(r.win_pick==='主') pills += pill('獨贏：主','home');
+  if(r.win_pick==='客') pills += pill('獨贏：客','away');
+  if(r.spread_pick==='主') pills += pill('讓分：主','spread');
+  if(r.spread_pick==='客') pills += pill('讓分：客','spread');
+  if(r.ml_pick==='主') pills += pill('獨贏高賠：主','ml');
+  if(r.ml_pick==='客') pills += pill('獨贏高賠：客','ml');
+  if(r.ou_pick==='大') pills += pill('大小：大','big');
+  if(r.ou_pick==='小') pills += pill('大小：小','small');
+
+  pills += hitPill(r.win_hit, '獨贏');
+  if(r.spread_pick==='主' || r.spread_pick==='客') pills += hitPill(r.spread_hit, '讓分');
+  if(r.ml_pick==='主' || r.ml_pick==='客') pills += hitPill(r.ml_hit, '高賠');
+  if(r.ou_pick==='大' || r.ou_pick==='小') pills += hitPill(r.ou_hit, '大小');
 
   const actualTxt = r.hs !== undefined && r.hs !== null
     ? `實際：${r.away} ${r.as} - ${r.hs} ${r.home}（${r.actual_winner}勝，總分 ${r.actual_total}）`
@@ -190,9 +248,9 @@ function recordRow(r, isBacktest){
 
   return `<div class="row-card">
     <div class="row-top"><span>${r.away} @ ${r.home}</span><span class="time">${r.date} ${tag}</span></div>
-    <div class="picks">${winPill}${ouPill}${winRes}${ouRes}</div>
+    <div class="picks">${pills || pill('觀望','watch')}</div>
     <div class="row-line">
-      主勝率 ${(r.prob*100).toFixed(1)}%｜預測總分 ${r.pred_total}${r.ou_line ? `｜盤口 ${r.ou_line}（差 ${r.diff>0?'+':''}${r.diff}）` : '｜歷史無盤口'}<br>
+      主勝率 ${pct(r.prob)}｜預測分差 ${signed1(r.pred_margin)}｜預測總分 ${fixed1(r.pred_total)}${r.ou_line ? `｜盤口 ${r.ou_line}（差 ${signed1(r.diff)}）` : '｜歷史無盤口'}${r.spread_line!==null && r.spread_line!==undefined ? `｜讓分 ${r.spread_line}` : ''}<br>
       ${actualTxt}
     </div>
   </div>`;
@@ -209,65 +267,75 @@ async function load(){
     const data = await res.json();
 
     upd.textContent = '資料時間：' + formatTWTime(data.updated) + '（台北）';
-    const bt = data.backtest;
+    const bt = data.backtest || {};
 
-    const winText = bt.win_sig > 0
-      ? `勝負訊號 ${bt.win_sig} 場（命中 ${bt.win_hit}，${bt.win_rate ?? '-'}%）`
-      : '勝負訊號：近30天無達標場次';
-    const ouText = bt.ou_sig > 0
-      ? `大小訊號 ${bt.ou_sig} 場（命中 ${bt.ou_hit}，${bt.ou_rate ?? '-'}%）`
-      : '大小回測：歷史完賽無盤口線（當日預測仍正常）';
-    document.getElementById('backtest').innerHTML = `近30天回測：${winText}｜${ouText}`;
+    document.getElementById('backtest').innerHTML =
+      `近30天回測：獨贏 ${bt.win_sig||0} 場（${bt.win_rate??'-'}%）｜` +
+      `讓分 ${bt.spread_sig||0} 場（${bt.spread_rate??'-'}%）｜` +
+      `高賠 ${bt.ml_sig||0} 場（${bt.ml_rate??'-'}%）｜` +
+      `大小 ${bt.ou_sig||0} 場（${bt.ou_rate??'-'}%）`;
 
-    const hasSignal = g => (g.win_pick !== '觀望' || g.ou_pick !== '觀望');
-    const todayGames = data.games.filter(g => g.day_tag === '今日').sort((a,b)=>(a.ts||'').localeCompare(b.ts||''));
-    const tomorrowGames = data.games.filter(g => g.day_tag !== '今日').sort((a,b)=>(a.ts||'').localeCompare(b.ts||''));
+    // 睡前精選
+    const topPicks = data.top_picks || [];
+    document.getElementById('topPicks').innerHTML =
+      `<div class="sec">🌙 今晚睡前精選（最多 2 場）</div>` +
+      (topPicks.length ? topPicks.map(topPickCard).join('') : '<div class="empty">今晚無達標場次，建議空手或只觀察</div>');
+
+    const hasSignal = g => (g.win_pick !== '觀望' || g.ou_pick !== '觀望' || g.spread_pick !== '觀望' || g.ml_pick !== '觀望');
+    const todayGames = (data.games||[]).filter(g => g.day_tag === '今日').sort((a,b)=>(a.ts||'').localeCompare(b.ts||''));
+    const tomorrowGames = (data.games||[]).filter(g => g.day_tag !== '今日').sort((a,b)=>(a.ts||'').localeCompare(b.ts||''));
     const highToday = todayGames.filter(hasSignal).sort((a,b)=>b.score-a.score).slice(0,5);
     const highTomorrow = tomorrowGames.filter(hasSignal).sort((a,b)=>b.score-a.score).slice(0,5);
+
+    const gtdGames = todayGames.filter(g => g.gtg_risk);
+    document.getElementById('gtdWarn').innerHTML =
+      gtdGames.length
+        ? `<div class="sec">⚠️ 主力成疑提醒（不建議提早重注）</div>` +
+          gtdGames.slice(0,4).map(g => `<div class="row-card"><b>${g.away} @ ${g.home}</b>（${g.date}）<br>有主力 Questionable / Day-To-Day，前一天下注風險高。</div>`).join('')
+        : '';
 
     const todayDateText = todayGames.length ? todayGames[0].tw_date : '';
     const tomorrowDateText = tomorrowGames.length ? tomorrowGames[0].tw_date : '';
 
     document.getElementById('highToday').innerHTML =
-      `<div class="sec">🔥 今日高訊號 ${todayDateText ? `（${todayDateText}）` : ''}</div>` +
-      (highToday.length ? highToday.map(card).join('') : '<div class="empty">今日暫無高訊號，建議觀望</div>');
+      `<div class="sec">🔥 今日有訊號場次 ${todayDateText ? `（${todayDateText}）` : ''}</div>` +
+      (highToday.length ? highToday.map(g=>card(g)).join('') : '<div class="empty">今日暫無明確訊號，建議觀望</div>');
 
     document.getElementById('highTomorrow').innerHTML =
-      `<div class="sec">⏭️ 明日高訊號 ${tomorrowDateText ? `（${tomorrowDateText}）` : ''}</div>` +
-      (highTomorrow.length ? highTomorrow.map(card).join('') : '<div class="empty">明日暫無高訊號</div>');
+      `<div class="sec">⏭️ 明日有訊號場次 ${tomorrowDateText ? `（${tomorrowDateText}）` : ''}</div>` +
+      (highTomorrow.length ? highTomorrow.map(g=>card(g)).join('') : '<div class="empty">明日暫無高訊號</div>');
 
     document.getElementById('allToday').innerHTML =
       `<div class="sec">📅 今日全部賽事 ${todayDateText ? `（${todayDateText}）` : ''}</div>` +
-      (todayGames.length ? todayGames.map(card).join('') : '<div class="empty">今日已無未開打賽事</div>');
+      (todayGames.length ? todayGames.map(g=>card(g)).join('') : '<div class="empty">今日已無未開打賽事</div>');
 
     document.getElementById('allTomorrow').innerHTML =
       `<div class="sec">📅 明日全部賽事 ${tomorrowDateText ? `（${tomorrowDateText}）` : ''}</div>` +
-      (tomorrowGames.length ? tomorrowGames.map(card).join('') : '<div class="empty">明日暫無賽事</div>');
+      (tomorrowGames.length ? tomorrowGames.map(g=>card(g)).join('') : '<div class="empty">明日暫無賽事</div>');
 
-    // 賽後紀錄頁
-    const ls = data.live_summary || {win_sig:0,win_hit:0,win_rate:null,ou_sig:0,ou_hit:0,ou_rate:null};
-    const liveWinTxt = ls.win_sig > 0 ? `${ls.win_hit} / ${ls.win_sig}（${ls.win_rate}%）` : '尚無場次';
-    const liveOuTxt = ls.ou_sig > 0 ? `${ls.ou_hit} / ${ls.ou_sig}（${ls.ou_rate}%）` : '尚無場次';
-
-    document.getElementById('historyTop').innerHTML =
-      '自動存檔規則：賽前記錄預測快照，完賽後自動填比分並判定命中。';
-
-    document.getElementById('historySummary').innerHTML = `
-      <div class="sum-box"><div class="t">即時記錄｜勝負</div><div class="v">${liveWinTxt}</div></div>
-      <div class="sum-box"><div class="t">即時記錄｜大小分</div><div class="v">${liveOuTxt}</div></div>
-      <div class="sum-box"><div class="t">近30天回測｜勝負</div><div class="v">${bt.win_sig > 0 ? `${bt.win_hit} / ${bt.win_sig}（${bt.win_rate}%）` : '尚無'}</div></div>
-      <div class="sum-box"><div class="t">近30天回測｜大小分</div><div class="v">${bt.ou_sig > 0 ? `${bt.ou_hit} / ${bt.ou_sig}（${bt.ou_rate}%）` : '歷史無盤口'}</div></div>
-    `;
+    // 賽後紀錄
+    const ls = data.live_summary || {};
+    const liveCards = [
+      ['即時記錄｜獨贏', ls.win_sig ? `${ls.win_hit} / ${ls.win_sig}（${ls.win_rate}%）` : '尚無場次'],
+      ['即時記錄｜讓分', ls.spread_sig ? `${ls.spread_hit} / ${ls.spread_sig}（${ls.spread_rate}%）` : '尚無場次'],
+      ['即時記錄｜高賠', ls.ml_sig ? `${ls.ml_hit} / ${ls.ml_sig}（${ls.ml_rate}%）` : '尚無場次'],
+      ['即時記錄｜大小', ls.ou_sig ? `${ls.ou_hit} / ${ls.ou_sig}（${ls.ou_rate}%）` : '尚無場次'],
+      ['近30天｜獨贏', bt.win_sig ? `${bt.win_hit} / ${bt.win_sig}（${bt.win_rate}%）` : '無'],
+      ['近30天｜讓分', bt.spread_sig ? `${bt.spread_hit} / ${bt.spread_sig}（${bt.spread_rate}%）` : '無'],
+      ['近30天｜高賠', bt.ml_sig ? `${bt.ml_hit} / ${bt.ml_sig}（${bt.ml_rate}%）` : '無'],
+      ['近30天｜大小', bt.ou_sig ? `${bt.ou_hit} / ${bt.ou_sig}（${bt.ou_rate}%）` : '歷史無盤口']
+    ];
+    document.getElementById('historySummary').innerHTML = liveCards.map(([t,v])=>`<div class="sum-box"><div class="t">${t}</div><div class="v">${v}</div></div>`).join('');
 
     const liveRecords = data.live_records || [];
     document.getElementById('liveList').innerHTML =
       `<div class="sec">✅ 即時記錄明細（自動累積）</div>` +
-      (liveRecords.length ? liveRecords.map(r => recordRow(r, false)).join('') : '<div class="empty">目前尚無已完賽的即時記錄，比賽打完後會自動出現在這裡</div>');
+      (liveRecords.length ? liveRecords.map(r=>recordRow(r,false)).join('') : '<div class="empty">目前尚無已完賽的即時記錄，比賽打完後會自動出現在這裡</div>');
 
     const btDetails = data.backtest_details || [];
     document.getElementById('btList').innerHTML =
       `<div class="sec">📊 近 30 天回測明細</div>` +
-      (btDetails.length ? btDetails.map(r => recordRow(r, true)).join('') : '<div class="empty">近 30 天無回測明細</div>');
+      (btDetails.length ? btDetails.map(r=>recordRow(r,true)).join('') : '<div class="empty">近 30 天無回測明細</div>');
 
   }catch(e){
     upd.textContent = '載入失敗，請稍後再按一次';
