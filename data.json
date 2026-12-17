@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-17 18:32",
+  "updated": "2026-12-17 19:25",
   "games": [
     {
       "id": "401910130",
@@ -79,23 +79,23 @@
       "prob": 0.7074,
       "pred_margin": 6.6,
       "pred_total": 222.8,
-      "ou_line": 226.5,
-      "diff": -3.7,
-      "spread_line": 1.5,
-      "spread_diff": 8.1,
+      "ou_line": 227.5,
+      "diff": -4.7,
+      "spread_line": 2.5,
+      "spread_diff": 9.1,
       "home_dec": null,
       "away_dec": null,
       "home_imp": null,
       "away_imp": null,
       "win_pick": "主",
-      "ou_pick": "觀望",
+      "ou_pick": "小",
       "spread_pick": "主",
-      "spread_text": "主 +1.5",
+      "spread_text": "主 +2.5",
       "ml_pick": "觀望",
       "ml_edge": null,
       "gtg_risk": true,
       "anomaly": true,
-      "score": 2.31
+      "score": 2.6
     },
     {
       "id": "401910131",
@@ -178,8 +178,8 @@
       "pred_total": 221.5,
       "ou_line": 225.5,
       "diff": -4.0,
-      "spread_line": -7.5,
-      "spread_diff": -9.0,
+      "spread_line": -8.5,
+      "spread_diff": -10.0,
       "home_dec": null,
       "away_dec": null,
       "home_imp": null,
@@ -187,12 +187,12 @@
       "win_pick": "觀望",
       "ou_pick": "觀望",
       "spread_pick": "客",
-      "spread_text": "客 +7.5",
+      "spread_text": "客 +8.5",
       "ml_pick": "觀望",
       "ml_edge": null,
       "gtg_risk": true,
       "anomaly": true,
-      "score": 2.57
+      "score": 2.86
     },
     {
       "id": "401910132",
