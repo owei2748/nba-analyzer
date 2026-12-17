@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-17 09:47",
+  "updated": "2026-12-17 11:24",
   "records": [
     {
       "id": "401910132",
@@ -181,9 +181,16 @@
       "diff": -1.8,
       "ou_pick": "觀望",
       "score": 10.54,
-      "completed": false,
-      "win_hit": null,
-      "ou_hit": null
+      "completed": true,
+      "win_hit": true,
+      "ou_hit": null,
+      "hs": 118.0,
+      "as": 124.0,
+      "actual_winner": "客",
+      "actual_total": 242.0,
+      "actual_margin_home": -6.0,
+      "spread_hit": null,
+      "ml_hit": null
     },
     {
       "id": "401910123",
@@ -199,9 +206,16 @@
       "diff": 8.6,
       "ou_pick": "大",
       "score": 8.6,
-      "completed": false,
+      "completed": true,
       "win_hit": null,
-      "ou_hit": null
+      "ou_hit": false,
+      "hs": 93.0,
+      "as": 106.0,
+      "actual_winner": "客",
+      "actual_total": 199.0,
+      "actual_margin_home": -13.0,
+      "spread_hit": null,
+      "ml_hit": null
     },
     {
       "id": "401910117",
@@ -217,9 +231,16 @@
       "diff": -0.3,
       "ou_pick": "觀望",
       "score": 24.56,
-      "completed": false,
-      "win_hit": null,
-      "ou_hit": null
+      "completed": true,
+      "win_hit": true,
+      "ou_hit": null,
+      "hs": 119.0,
+      "as": 114.0,
+      "actual_winner": "主",
+      "actual_total": 233.0,
+      "actual_margin_home": 5.0,
+      "spread_hit": null,
+      "ml_hit": null
     },
     {
       "id": "401910118",
@@ -235,9 +256,16 @@
       "diff": 4.1,
       "ou_pick": "觀望",
       "score": 17.67,
-      "completed": false,
-      "win_hit": null,
-      "ou_hit": null
+      "completed": true,
+      "win_hit": true,
+      "ou_hit": null,
+      "hs": 109.0,
+      "as": 86.0,
+      "actual_winner": "主",
+      "actual_total": 195.0,
+      "actual_margin_home": 23.0,
+      "spread_hit": null,
+      "ml_hit": null
     },
     {
       "id": "401910119",
@@ -253,9 +281,16 @@
       "diff": 2.1,
       "ou_pick": "觀望",
       "score": 0.0,
-      "completed": false,
+      "completed": true,
       "win_hit": null,
-      "ou_hit": null
+      "ou_hit": null,
+      "hs": 108.0,
+      "as": 120.0,
+      "actual_winner": "客",
+      "actual_total": 228.0,
+      "actual_margin_home": -12.0,
+      "spread_hit": null,
+      "ml_hit": null
     },
     {
       "id": "401910120",
@@ -271,9 +306,16 @@
       "diff": -1.8,
       "ou_pick": "觀望",
       "score": 13.72,
-      "completed": false,
-      "win_hit": null,
-      "ou_hit": null
+      "completed": true,
+      "win_hit": true,
+      "ou_hit": null,
+      "hs": 129.0,
+      "as": 106.0,
+      "actual_winner": "主",
+      "actual_total": 235.0,
+      "actual_margin_home": 23.0,
+      "spread_hit": null,
+      "ml_hit": null
     },
     {
       "id": "401910121",
@@ -289,9 +331,16 @@
       "diff": 3.6,
       "ou_pick": "觀望",
       "score": 26.53,
-      "completed": false,
-      "win_hit": null,
-      "ou_hit": null
+      "completed": true,
+      "win_hit": false,
+      "ou_hit": null,
+      "hs": 112.0,
+      "as": 130.0,
+      "actual_winner": "客",
+      "actual_total": 242.0,
+      "actual_margin_home": -18.0,
+      "spread_hit": null,
+      "ml_hit": null
     }
   ]
 }
