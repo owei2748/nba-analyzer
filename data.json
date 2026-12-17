@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-17 19:25",
+  "updated": "2026-12-17 20:33",
   "games": [
     {
       "id": "401910130",
@@ -155,10 +155,11 @@
       },
       "away_inj": {
         "out": 3,
-        "q": 0,
+        "q": 1,
         "total_out": 6,
         "impact": 0.0,
         "list": [
+          "Kyrie Irving(Day-To-Day)",
           "P.J. Washington(Out)",
           "Tobi Lawal(Out)",
           "Jett Howard(Out)",
