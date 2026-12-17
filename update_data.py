@@ -146,65 +146,62 @@ def extract_odds(comp, home_team, away_team):
     if not odds_list:
         return res
 
-    o = odds_list[0]
-    for item in odds_list:
-        if item.get("overUnder") not in (None, "") or item.get("spread") not in (None, ""):
-            o = item
-            break
+    # 掃描所有 odds 條目，補齊缺的欄位
+    for o in odds_list:
+        if res["ou_line"] is None and o.get("overUnder") not in (None, ""):
+            try:
+                res["ou_line"] = float(o.get("overUnder"))
+            except Exception:
+                pass
 
-    ou = o.get("overUnder")
-    if ou not in (None, ""):
-        try:
-            res["ou_line"] = float(ou)
-        except Exception:
-            pass
+        hml = (o.get("homeTeamOdds") or {}).get("moneyLine")
+        aml = (o.get("awayTeamOdds") or {}).get("moneyLine")
+        if res["home_dec"] is None:
+            res["home_dec"] = ml_to_dec(hml)
+        if res["away_dec"] is None:
+            res["away_dec"] = ml_to_dec(aml)
 
-    hml = (o.get("homeTeamOdds") or {}).get("moneyLine")
-    aml = (o.get("awayTeamOdds") or {}).get("moneyLine")
-    res["home_dec"] = ml_to_dec(hml)
-    res["away_dec"] = ml_to_dec(aml)
+        if res["home_spread"] is None:
+            home_abbr = str(home_team.get("abbreviation") or "").upper()
+            away_abbr = str(away_team.get("abbreviation") or "").upper()
+            home_cn = cn_name(home_team)
+            away_cn = cn_name(away_team)
+            details = str(o.get("details") or "").strip()
+            home_fav = (o.get("homeTeamOdds") or {}).get("favorite")
+
+            if details:
+                parts = details.split()
+                if len(parts) >= 2:
+                    team_tok = parts[0].upper()
+                    try:
+                        num = float(parts[1].replace("+", ""))
+                        if team_tok == home_abbr or team_tok in home_cn or home_cn in team_tok:
+                            res["home_spread"] = num
+                        elif team_tok == away_abbr or team_tok in away_cn or away_cn in team_tok:
+                            res["home_spread"] = -num
+                    except Exception:
+                        pass
+
+            if res["home_spread"] is None and o.get("spread") not in (None, ""):
+                try:
+                    sp = abs(float(o.get("spread")))
+                    if home_fav is True:
+                        res["home_spread"] = -sp
+                    elif home_fav is False:
+                        res["home_spread"] = sp
+                    elif hml is not None:
+                        if str(hml).startswith("-"):
+                            res["home_spread"] = -sp
+                        elif str(hml).startswith("+"):
+                            res["home_spread"] = sp
+                except Exception:
+                    pass
 
     if res["home_dec"] and res["away_dec"] and res["home_dec"] > 1 and res["away_dec"] > 1:
         raw_h = 1.0 / res["home_dec"]
         raw_a = 1.0 / res["away_dec"]
         res["home_imp"] = round(raw_h / (raw_h + raw_a), 4)
         res["away_imp"] = round(raw_a / (raw_h + raw_a), 4)
-
-    home_abbr = str(home_team.get("abbreviation") or "").upper()
-    away_abbr = str(away_team.get("abbreviation") or "").upper()
-    home_cn = cn_name(home_team)
-    away_cn = cn_name(away_team)
-
-    details = str(o.get("details") or "").strip()
-    home_fav = (o.get("homeTeamOdds") or {}).get("favorite")
-
-    if details:
-        parts = details.split()
-        if len(parts) >= 2:
-            team_tok = parts[0].upper()
-            try:
-                num = float(parts[1].replace("+", ""))
-                if team_tok == home_abbr or team_tok in home_cn or home_cn in team_tok:
-                    res["home_spread"] = num
-                elif team_tok == away_abbr or team_tok in away_cn or away_cn in team_tok:
-                    res["home_spread"] = -num
-            except Exception:
-                pass
-
-    if res["home_spread"] is None and o.get("spread") not in (None, ""):
-        try:
-            sp = abs(float(o.get("spread")))
-            if home_fav is True:
-                res["home_spread"] = -sp
-            elif home_fav is False:
-                res["home_spread"] = sp
-            elif hml is not None:
-                if str(hml).startswith("-"):
-                    res["home_spread"] = -sp
-                elif str(hml).startswith("+"):
-                    res["home_spread"] = sp
-        except Exception:
-            pass
 
     return res
 
@@ -419,7 +416,7 @@ def make_picks(prob, pred_margin, spread_line, ou_line, ou_diff, home_dec, away_
 
     score = 0.0
     if win_pick != "觀望":
-        score += abs(prob - 0.5) * 50
+        score += abs(prob - 0.5) * 30
     if ou_pick != "觀望" and ou_diff is not None:
         score += abs(ou_diff)
     if spread_pick != "觀望" and spread_diff is not None:
@@ -486,6 +483,7 @@ def main():
 
         comp = (ev.get("competitions") or [{}])[0]
         status = (comp.get("status") or {}).get("type") or {}
+        state = status.get("state")
         season_type = (ev.get("season") or {}).get("type")
         if season_type and season_type != 2:
             continue
@@ -518,7 +516,8 @@ def main():
                 "id": eid, "dt": dt, "home": h_cn, "away": a_cn,
                 "hs": hs, "as": as_, "odds": odds
             })
-        else:
+        elif state == "pre":
+            # 只保留未開打的比賽；進行中(state=in)一律不預測
             upcoming_games.append({
                 "id": eid, "dt": dt, "home": h_cn, "away": a_cn,
                 "odds": odds
@@ -548,6 +547,7 @@ def main():
 
     output_games = []
     candidate_picks = []
+    sleep_cutoff = now_tw + datetime.timedelta(hours=6)
 
     for g in upcoming_today:
         h_last = calc_stats(completed_games, g["home"], limit=10)
@@ -613,8 +613,8 @@ def main():
         }
         output_games.append(game_obj)
 
-        # 生成睡前精選候選（排除 GTD 風險場次）
-        if not picks["gtg_risk"]:
+        # 睡前精選：只留 6 小時後未開打、無 GTD 風險
+        if g["dt"] >= sleep_cutoff and not picks["gtg_risk"]:
             base_info = {
                 "date": game_obj["date"],
                 "ts": game_obj["ts"],
@@ -662,7 +662,6 @@ def main():
                 })
                 candidate_picks.append(cand)
 
-        # 寫入 history 快照
         gid = str(g["id"])
         if gid not in hist_map:
             hist_map[gid] = {
@@ -700,7 +699,6 @@ def main():
             if not rec.get("completed") and rec.get("spread_line") is None and odds["home_spread"] is not None:
                 rec["spread_line"] = odds["home_spread"]
 
-    # 排序睡前精選，最多 2 場，同場次只留最高分
     candidate_picks.sort(key=lambda x: x.get("confidence_score", 0), reverse=True)
     top_picks = []
     seen_matches = set()
@@ -713,7 +711,7 @@ def main():
         if len(top_picks) >= 2:
             break
 
-    # 回填已完賽到 history
+    # 回填已完賽
     for g in completed_games:
         gid = str(g["id"])
         actual_winner = "主" if g["hs"] > g["as"] else "客"
@@ -811,7 +809,7 @@ def main():
         "ml_rate": round(live_ml_hit / live_ml_sig * 100, 1) if live_ml_sig else None
     }
 
-    # 近 30 天回測（用新模型，不使用未來資料）
+    # 近 30 天回測（只有獨贏可算，因為 ESPN 歷史無盤口）
     cutoff = now_tw.date() - datetime.timedelta(days=30)
     bt = {"win_sig": 0, "win_hit": 0, "ou_sig": 0, "ou_hit": 0, "spread_sig": 0, "spread_hit": 0, "ml_sig": 0, "ml_hit": 0}
     bt_details = []
