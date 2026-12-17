@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-17 15:50",
+  "updated": "2026-12-17 18:32",
   "games": [
     {
       "id": "401910130",
@@ -176,8 +176,8 @@
       "prob": 0.4515,
       "pred_margin": -1.5,
       "pred_total": 221.5,
-      "ou_line": 224.5,
-      "diff": -3.0,
+      "ou_line": 225.5,
+      "diff": -4.0,
       "spread_line": -7.5,
       "spread_diff": -9.0,
       "home_dec": null,
