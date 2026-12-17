@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-17 09:36",
+  "updated": "2026-12-17 09:37",
   "records": [
     {
       "id": "401910132",
@@ -11,13 +11,14 @@
       "prob": 0.5259,
       "win_pick": "觀望",
       "pred_total": 226.0,
-      "ou_line": null,
-      "diff": null,
-      "ou_pick": "觀望",
+      "ou_line": 232.5,
+      "diff": -6.6,
+      "ou_pick": "小",
       "score": 0.0,
       "completed": false,
       "win_hit": null,
-      "ou_hit": null
+      "ou_hit": null,
+      "spread_line": -7.5
     },
     {
       "id": "401910130",

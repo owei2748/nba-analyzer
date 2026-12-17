@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-17 09:36",
+  "updated": "2026-12-17 09:37",
   "games": [
     {
       "id": "401910117",
@@ -1371,22 +1371,22 @@
       "prob": 0.6057,
       "pred_margin": 3.2,
       "pred_total": 225.9,
-      "ou_line": null,
-      "diff": null,
-      "spread_line": null,
-      "spread_diff": null,
+      "ou_line": 232.5,
+      "diff": -6.6,
+      "spread_line": -7.5,
+      "spread_diff": -4.3,
       "home_dec": null,
       "away_dec": null,
       "home_imp": null,
       "away_imp": null,
       "win_pick": "主",
-      "ou_pick": "觀望",
-      "spread_pick": "觀望",
-      "spread_text": "",
+      "ou_pick": "小",
+      "spread_pick": "客",
+      "spread_text": "客 +7.5",
       "ml_pick": "觀望",
       "ml_edge": null,
       "gtg_risk": false,
-      "score": 5.29
+      "score": 16.19
     }
   ],
   "top_picks": [
