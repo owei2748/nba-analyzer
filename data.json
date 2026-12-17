@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-17 09:37",
+  "updated": "2026-12-17 09:40",
   "games": [
     {
       "id": "401910117",
@@ -1285,22 +1285,22 @@
       "prob": 0.3656,
       "pred_margin": -4.1,
       "pred_total": 220.2,
-      "ou_line": null,
-      "diff": null,
-      "spread_line": null,
-      "spread_diff": null,
+      "ou_line": 224.5,
+      "diff": -4.3,
+      "spread_line": -5.5,
+      "spread_diff": -9.6,
       "home_dec": null,
       "away_dec": null,
       "home_imp": null,
       "away_imp": null,
       "win_pick": "客",
       "ou_pick": "觀望",
-      "spread_pick": "觀望",
-      "spread_text": "",
+      "spread_pick": "客",
+      "spread_text": "客 +5.5",
       "ml_pick": "觀望",
       "ml_edge": null,
       "gtg_risk": false,
-      "score": 6.72
+      "score": 16.32
     },
     {
       "id": "401910132",
@@ -1391,6 +1391,26 @@
   ],
   "top_picks": [
     {
+      "date": "12/18 08:00",
+      "ts": "202612180800",
+      "away": "獨行俠",
+      "home": "76人",
+      "prob": 0.3656,
+      "pred_margin": -4.1,
+      "pred_total": 220.2,
+      "ou_line": 224.5,
+      "ou_diff": -4.3,
+      "spread_line": -5.5,
+      "spread_diff": -9.6,
+      "home_dec": null,
+      "away_dec": null,
+      "market": "讓分",
+      "pick": "客",
+      "line_text": "客 +5.5",
+      "edge": -9.6,
+      "confidence_score": 2.74
+    },
+    {
       "date": "12/17 09:30",
       "ts": "202612170930",
       "away": "公鹿",
@@ -1409,26 +1429,6 @@
       "line_text": "主 -16.5",
       "edge": 9.4,
       "confidence_score": 2.69
-    },
-    {
-      "date": "12/17 10:30",
-      "ts": "202612171030",
-      "away": "湖人",
-      "home": "灰狼",
-      "prob": 0.6414,
-      "pred_margin": 4.4,
-      "pred_total": 221.8,
-      "ou_line": 224.5,
-      "ou_diff": -2.7,
-      "spread_line": 1.5,
-      "spread_diff": 5.9,
-      "home_dec": null,
-      "away_dec": null,
-      "market": "讓分",
-      "pick": "主",
-      "line_text": "主 +1.5",
-      "edge": 5.9,
-      "confidence_score": 1.69
     }
   ],
   "backtest": {
