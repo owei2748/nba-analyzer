@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-17 12:32",
+  "updated": "2026-12-17 13:16",
   "records": [
     {
       "id": "401910132",
@@ -30,13 +30,14 @@
       "prob": 0.6517,
       "win_pick": "主",
       "pred_total": 225.6,
-      "ou_line": null,
-      "diff": null,
+      "ou_line": 225.5,
+      "diff": -3.7,
       "ou_pick": "觀望",
       "score": 15.17,
       "completed": false,
       "win_hit": null,
-      "ou_hit": null
+      "ou_hit": null,
+      "spread_line": 1.5
     },
     {
       "id": "401910131",
@@ -71,10 +72,17 @@
       "diff": -2.2,
       "ou_pick": "觀望",
       "score": 11.99,
-      "completed": false,
-      "win_hit": null,
+      "completed": true,
+      "win_hit": false,
       "ou_hit": null,
-      "spread_line": 1.5
+      "spread_line": 1.5,
+      "hs": 118.0,
+      "as": 121.0,
+      "actual_winner": "客",
+      "actual_total": 239.0,
+      "actual_margin_home": -3.0,
+      "spread_hit": null,
+      "ml_hit": null
     },
     {
       "id": "401910128",
