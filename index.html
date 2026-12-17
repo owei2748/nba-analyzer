@@ -281,7 +281,7 @@ async function load(){
       `<div class="sec">🌙 今晚睡前精選（最多 2 場）</div>` +
       (topPicks.length ? topPicks.map(topPickCard).join('') : '<div class="empty">今晚無達標場次，建議空手或只觀察</div>');
 
-    const hasSignal = g => (g.win_pick !== '觀望' || g.ou_pick !== '觀望' || g.spread_pick !== '觀望' || g.ml_pick !== '觀望');
+    const hasSignal = g => (g.spread_pick !== '觀望' || g.ou_pick !== '觀望' || g.ml_pick !== '觀望');
     const todayGames = (data.games||[]).filter(g => g.day_tag === '今日').sort((a,b)=>(a.ts||'').localeCompare(b.ts||''));
     const tomorrowGames = (data.games||[]).filter(g => g.day_tag !== '今日').sort((a,b)=>(a.ts||'').localeCompare(b.ts||''));
     const highToday = todayGames.filter(hasSignal).sort((a,b)=>b.score-a.score).slice(0,5);
