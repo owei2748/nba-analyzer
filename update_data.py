@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 import json
+import math
 import os
 import time
 import urllib.request
@@ -116,16 +117,96 @@ def fetch_day(date_str):
     data = fetch_json(url)
     return data.get("events", []) if data else []
 
-def parse_odds(comp):
+def ml_to_dec(ml):
+    if ml is None:
+        return None
+    s = str(ml).upper().strip()
+    if s in ("EVEN", "EV", "EVENODDS"):
+        return 2.0
+    s = s.replace("+", "")
+    try:
+        val = float(s)
+        if val > 0:
+            return round(1.0 + val / 100.0, 3)
+        else:
+            return round(1.0 + 100.0 / abs(val), 3)
+    except Exception:
+        return None
+
+def extract_odds(comp, home_team, away_team):
     odds_list = comp.get("odds") or []
-    for o in odds_list:
-        ou = o.get("overUnder")
-        if ou not in (None, ""):
+    res = {
+        "ou_line": None,
+        "home_spread": None,
+        "home_dec": None,
+        "away_dec": None,
+        "home_imp": None,
+        "away_imp": None
+    }
+    if not odds_list:
+        return res
+
+    o = odds_list[0]
+    for item in odds_list:
+        if item.get("overUnder") not in (None, "") or item.get("spread") not in (None, ""):
+            o = item
+            break
+
+    ou = o.get("overUnder")
+    if ou not in (None, ""):
+        try:
+            res["ou_line"] = float(ou)
+        except Exception:
+            pass
+
+    hml = (o.get("homeTeamOdds") or {}).get("moneyLine")
+    aml = (o.get("awayTeamOdds") or {}).get("moneyLine")
+    res["home_dec"] = ml_to_dec(hml)
+    res["away_dec"] = ml_to_dec(aml)
+
+    if res["home_dec"] and res["away_dec"] and res["home_dec"] > 1 and res["away_dec"] > 1:
+        raw_h = 1.0 / res["home_dec"]
+        raw_a = 1.0 / res["away_dec"]
+        res["home_imp"] = round(raw_h / (raw_h + raw_a), 4)
+        res["away_imp"] = round(raw_a / (raw_h + raw_a), 4)
+
+    home_abbr = str(home_team.get("abbreviation") or "").upper()
+    away_abbr = str(away_team.get("abbreviation") or "").upper()
+    home_cn = cn_name(home_team)
+    away_cn = cn_name(away_team)
+
+    details = str(o.get("details") or "").strip()
+    home_fav = (o.get("homeTeamOdds") or {}).get("favorite")
+
+    if details:
+        parts = details.split()
+        if len(parts) >= 2:
+            team_tok = parts[0].upper()
             try:
-                return float(ou)
+                num = float(parts[1].replace("+", ""))
+                if team_tok == home_abbr or team_tok in home_cn or home_cn in team_tok:
+                    res["home_spread"] = num
+                elif team_tok == away_abbr or team_tok in away_cn or away_cn in team_tok:
+                    res["home_spread"] = -num
             except Exception:
                 pass
-    return None
+
+    if res["home_spread"] is None and o.get("spread") not in (None, ""):
+        try:
+            sp = abs(float(o.get("spread")))
+            if home_fav is True:
+                res["home_spread"] = -sp
+            elif home_fav is False:
+                res["home_spread"] = sp
+            elif hml is not None:
+                if str(hml).startswith("-"):
+                    res["home_spread"] = -sp
+                elif str(hml).startswith("+"):
+                    res["home_spread"] = sp
+        except Exception:
+            pass
+
+    return res
 
 def get_key_players_map():
     base_year = season_start_year()
@@ -247,15 +328,16 @@ def fetch_injuries(key_map):
         }
     return out
 
-def stats_last10(games, team_cn):
+def calc_stats(games, team_cn, limit=None):
     gs = [g for g in games if team_cn in (g["home"], g["away"])]
     gs.sort(key=lambda x: x["dt"])
-    recent = gs[-10:]
-    if not recent:
+    if limit:
+        gs = gs[-limit:]
+    if not gs:
         return {"n": 0, "w": 0, "l": 0, "pf": 112.0, "pa": 112.0, "net": 0.0, "total": 224.0}
     w = 0
     pf_sum, pa_sum = 0.0, 0.0
-    for g in recent:
+    for g in gs:
         if g["home"] == team_cn:
             pf, pa = g["hs"], g["as"]
         else:
@@ -264,54 +346,96 @@ def stats_last10(games, team_cn):
         pa_sum += pa
         if pf > pa:
             w += 1
-    n = len(recent)
+    n = len(gs)
     pf = round(pf_sum / n, 1)
     pa = round(pa_sum / n, 1)
-    return {"n": n, "w": w, "l": n - w, "pf": pf, "pa": pa, "net": round(pf - pa, 1), "total": round(pf + pa, 1)}
+    return {
+        "n": n, "w": w, "l": n - w,
+        "pf": pf, "pa": pa,
+        "net": round(pf - pa, 1),
+        "total": round(pf + pa, 1)
+    }
 
-def predict(h, a, b2b_h, b2b_a, h_inj, a_inj):
-    h_wp = h["w"] / max(1, h["n"])
-    a_wp = a["w"] / max(1, a["n"])
-    net_diff = h["net"] - a["net"]
-    wp_diff = h_wp - a_wp
+def predict(h_last, a_last, h_season, a_season, b2b_h, b2b_a, h_inj, a_inj):
+    h_mix_net = 0.65 * h_season["net"] + 0.35 * h_last["net"]
+    a_mix_net = 0.65 * a_season["net"] + 0.35 * a_last["net"]
+    h_mix_total = 0.65 * h_season["total"] + 0.35 * h_last["total"]
+    a_mix_total = 0.65 * a_season["total"] + 0.35 * a_last["total"]
 
-    prob = 0.5 + net_diff * 0.011 + wp_diff * 0.18 + 0.03
-    prob -= min(h_inj.get("out", 0), 3) * 0.035 + min(h_inj.get("q", 0), 2) * 0.01
-    prob += min(a_inj.get("out", 0), 3) * 0.035 + min(a_inj.get("q", 0), 2) * 0.01
+    out_h = min(h_inj.get("out", 0), 3)
+    out_a = min(a_inj.get("out", 0), 3)
 
+    pred_margin = (h_mix_net - a_mix_net) + 2.5
     if b2b_a:
-        prob += 0.025
+        pred_margin += 1.5
     if b2b_h:
-        prob -= 0.025
+        pred_margin -= 1.5
+    pred_margin -= out_h * 2.0
+    pred_margin += out_a * 2.0
 
-    prob = max(0.08, min(0.92, prob))
-    pred_total = round((h["pf"] + h["pa"] + a["pf"] + a["pa"]) / 2.0, 1)
-    return round(prob, 4), pred_total
+    prob = 1.0 / (1.0 + math.exp(-pred_margin / 7.5))
+    prob = max(0.18, min(0.78, prob))
 
-def make_picks(prob, diff):
-    if prob >= 0.60:
-        win_pick = "主"
-    elif prob <= 0.40:
-        win_pick = "客"
-    else:
-        win_pick = "觀望"
+    pred_total = (h_mix_total + a_mix_total) / 2.0 - (out_h + out_a) * 1.0
+    return round(prob, 4), round(pred_total, 1), round(pred_margin, 1)
 
-    if diff is not None:
-        if diff >= 4.5:
+def make_picks(prob, pred_margin, spread_line, ou_line, ou_diff, home_dec, away_dec, home_imp, away_imp, q_h, q_a):
+    win_pick = "主" if prob >= 0.60 else ("客" if prob <= 0.40 else "觀望")
+
+    spread_pick = "觀望"
+    spread_diff = None
+    spread_text = ""
+    if spread_line is not None:
+        market_margin_home = -spread_line
+        spread_diff = round(pred_margin - market_margin_home, 1)
+        if spread_diff >= 3.5:
+            spread_pick = "主"
+            spread_text = f"主 {spread_line:+.1f}"
+        elif spread_diff <= -3.5:
+            spread_pick = "客"
+            spread_text = f"客 {-spread_line:+.1f}"
+
+    ou_pick = "觀望"
+    if ou_diff is not None:
+        if ou_diff >= 4.5:
             ou_pick = "大"
-        elif diff <= -4.5:
+        elif ou_diff <= -4.5:
             ou_pick = "小"
-        else:
-            ou_pick = "觀望"
-    else:
-        ou_pick = "觀望"
+
+    ml_pick = "觀望"
+    ml_edge = None
+    if home_dec and away_dec and home_imp is not None and away_imp is not None:
+        prob_away = 1.0 - prob
+        edge_home = prob - home_imp
+        edge_away = prob_away - away_imp
+        if away_dec >= 2.0 and edge_away >= 0.08:
+            ml_pick = "客"
+            ml_edge = round(edge_away, 4)
+        elif home_dec >= 2.0 and edge_home >= 0.08:
+            ml_pick = "主"
+            ml_edge = round(edge_home, 4)
+
+    gtg_risk = (q_h > 0) or (q_a > 0)
 
     score = 0.0
     if win_pick != "觀望":
-        score += abs(prob - 0.5) * 100
-    if ou_pick != "觀望" and diff is not None:
-        score += abs(diff)
-    return win_pick, ou_pick, round(score, 2)
+        score += abs(prob - 0.5) * 50
+    if ou_pick != "觀望" and ou_diff is not None:
+        score += abs(ou_diff)
+    if spread_pick != "觀望" and spread_diff is not None:
+        score += abs(spread_diff)
+
+    return {
+        "win_pick": win_pick,
+        "spread_pick": spread_pick,
+        "spread_diff": spread_diff,
+        "spread_text": spread_text,
+        "ou_pick": ou_pick,
+        "ml_pick": ml_pick,
+        "ml_edge": ml_edge,
+        "gtg_risk": gtg_risk,
+        "score": round(score, 2)
+    }
 
 def load_history():
     hist_map = {}
@@ -329,7 +453,7 @@ def load_history():
 def save_history(hist_map, now_tw):
     recs = list(hist_map.values())
     recs.sort(key=lambda x: x.get("ts", ""), reverse=True)
-    recs = recs[:400]
+    recs = recs[:500]
     with open("history.json", "w", encoding="utf-8") as f:
         json.dump({"updated": now_tw.strftime("%Y-%m-%d %H:%M"), "records": recs}, f, ensure_ascii=False, indent=2)
 
@@ -378,8 +502,11 @@ def main():
         except Exception:
             continue
 
-        h_cn = cn_name(home.get("team") or {})
-        a_cn = cn_name(away.get("team") or {})
+        h_team = home.get("team") or {}
+        a_team = away.get("team") or {}
+        h_cn = cn_name(h_team)
+        a_cn = cn_name(a_team)
+        odds = extract_odds(comp, h_team, a_team)
 
         if status.get("completed"):
             try:
@@ -389,12 +516,12 @@ def main():
                 continue
             completed_games.append({
                 "id": eid, "dt": dt, "home": h_cn, "away": a_cn,
-                "hs": hs, "as": as_, "ou": parse_odds(comp)
+                "hs": hs, "as": as_, "odds": odds
             })
         else:
             upcoming_games.append({
                 "id": eid, "dt": dt, "home": h_cn, "away": a_cn,
-                "ou": parse_odds(comp)
+                "odds": odds
             })
 
     completed_games.sort(key=lambda x: x["dt"])
@@ -402,11 +529,11 @@ def main():
 
     today_date = now_tw.date()
     tomorrow_date = today_date + datetime.timedelta(days=1)
-    today_games = []
+    upcoming_today = []
     for g in upcoming_games:
         g_tw_date = g["dt"].astimezone(TZ_OFFSET).date()
         if g_tw_date in (today_date, tomorrow_date):
-            today_games.append(g)
+            upcoming_today.append(g)
 
     key_map = get_key_players_map()
     injuries = fetch_injuries(key_map)
@@ -420,9 +547,14 @@ def main():
                 last_game_date[t] = et_date
 
     output_games = []
-    for g in today_games:
-        h_stat = stats_last10(completed_games, g["home"])
-        a_stat = stats_last10(completed_games, g["away"])
+    candidate_picks = []
+
+    for g in upcoming_today:
+        h_last = calc_stats(completed_games, g["home"], limit=10)
+        a_last = calc_stats(completed_games, g["away"], limit=10)
+        h_season = calc_stats(completed_games, g["home"])
+        a_season = calc_stats(completed_games, g["away"])
+
         h_inj = injuries.get(g["home"], {"out": 0, "q": 0, "total_out": 0, "list": []})
         a_inj = injuries.get(g["away"], {"out": 0, "q": 0, "total_out": 0, "list": []})
 
@@ -430,56 +562,164 @@ def main():
         b2b_h = 1 if last_game_date.get(g["home"]) == game_et_date - datetime.timedelta(days=1) else 0
         b2b_a = 1 if last_game_date.get(g["away"]) == game_et_date - datetime.timedelta(days=1) else 0
 
-        prob, pred_total = predict(h_stat, a_stat, b2b_h, b2b_a, h_inj, a_inj)
-        ou = g["ou"]
-        diff = round(pred_total - ou, 1) if ou is not None else None
-        win_pick, ou_pick, score = make_picks(prob, diff)
+        prob, pred_total, pred_margin = predict(
+            h_last, a_last, h_season, a_season, b2b_h, b2b_a, h_inj, a_inj
+        )
+
+        odds = g["odds"]
+        ou_line = odds["ou_line"]
+        ou_diff = round(pred_total - ou_line, 1) if ou_line is not None else None
+
+        picks = make_picks(
+            prob, pred_margin, odds["home_spread"], ou_line, ou_diff,
+            odds["home_dec"], odds["away_dec"], odds["home_imp"], odds["away_imp"],
+            h_inj.get("q", 0), a_inj.get("q", 0)
+        )
 
         g_tw_dt = g["dt"].astimezone(TZ_OFFSET)
         g_tw_date = g_tw_dt.date()
         day_tag = "今日" if g_tw_date == today_date else "明日"
 
-        output_games.append({
+        game_obj = {
+            "id": str(g["id"]),
             "date": g_tw_dt.strftime("%m/%d %H:%M"),
             "ts": g_tw_dt.strftime("%Y%m%d%H%M"),
             "tw_date": g_tw_date.strftime("%m/%d"),
             "day_tag": day_tag,
             "away": g["away"], "home": g["home"],
-            "home_stat": h_stat, "away_stat": a_stat,
+            "home_stat": h_last, "away_stat": a_last,
+            "home_season": h_season, "away_season": a_season,
             "home_inj": h_inj, "away_inj": a_inj,
             "b2b_home": b2b_h, "b2b_away": b2b_a,
-            "prob": prob, "pred_total": pred_total,
-            "ou_line": ou, "diff": diff,
-            "win_pick": win_pick, "ou_pick": ou_pick,
-            "score": score
-        })
+            "prob": prob,
+            "pred_margin": pred_margin,
+            "pred_total": pred_total,
+            "ou_line": ou_line,
+            "diff": ou_diff,
+            "spread_line": odds["home_spread"],
+            "spread_diff": picks["spread_diff"],
+            "home_dec": odds["home_dec"],
+            "away_dec": odds["away_dec"],
+            "home_imp": odds["home_imp"],
+            "away_imp": odds["away_imp"],
+            "win_pick": picks["win_pick"],
+            "ou_pick": picks["ou_pick"],
+            "spread_pick": picks["spread_pick"],
+            "spread_text": picks["spread_text"],
+            "ml_pick": picks["ml_pick"],
+            "ml_edge": picks["ml_edge"],
+            "gtg_risk": picks["gtg_risk"],
+            "score": picks["score"]
+        }
+        output_games.append(game_obj)
 
+        # 生成睡前精選候選（排除 GTD 風險場次）
+        if not picks["gtg_risk"]:
+            base_info = {
+                "date": game_obj["date"],
+                "ts": game_obj["ts"],
+                "away": g["away"],
+                "home": g["home"],
+                "prob": prob,
+                "pred_margin": pred_margin,
+                "pred_total": pred_total,
+                "ou_line": ou_line,
+                "ou_diff": ou_diff,
+                "spread_line": odds["home_spread"],
+                "spread_diff": picks["spread_diff"],
+                "home_dec": odds["home_dec"],
+                "away_dec": odds["away_dec"]
+            }
+            if picks["spread_pick"] != "觀望" and picks["spread_diff"] is not None:
+                cand = dict(base_info)
+                cand.update({
+                    "market": "讓分",
+                    "pick": picks["spread_pick"],
+                    "line_text": picks["spread_text"],
+                    "edge": picks["spread_diff"],
+                    "confidence_score": round(abs(picks["spread_diff"]) / 3.5, 2)
+                })
+                candidate_picks.append(cand)
+            if picks["ou_pick"] != "觀望" and ou_diff is not None:
+                cand = dict(base_info)
+                cand.update({
+                    "market": "大小分",
+                    "pick": picks["ou_pick"],
+                    "line_text": f"{ou_line}（差 {ou_diff:+.1f}）",
+                    "edge": ou_diff,
+                    "confidence_score": round(abs(ou_diff) / 4.5, 2)
+                })
+                candidate_picks.append(cand)
+            if picks["ml_pick"] != "觀望" and picks["ml_edge"] is not None:
+                dec = odds["away_dec"] if picks["ml_pick"] == "客" else odds["home_dec"]
+                cand = dict(base_info)
+                cand.update({
+                    "market": "獨贏(2.x)",
+                    "pick": picks["ml_pick"],
+                    "line_text": f"賠率 {dec}",
+                    "edge": picks["ml_edge"],
+                    "confidence_score": round(picks["ml_edge"] / 0.08, 2)
+                })
+                candidate_picks.append(cand)
+
+        # 寫入 history 快照
         gid = str(g["id"])
         if gid not in hist_map:
             hist_map[gid] = {
                 "id": gid,
                 "tw_date": g_tw_date.strftime("%Y-%m-%d"),
-                "date": g_tw_dt.strftime("%m/%d %H:%M"),
-                "ts": g_tw_dt.strftime("%Y%m%d%H%M"),
+                "date": game_obj["date"],
+                "ts": game_obj["ts"],
                 "away": g["away"], "home": g["home"],
-                "prob": prob, "win_pick": win_pick,
-                "pred_total": pred_total, "ou_line": ou,
-                "diff": diff, "ou_pick": ou_pick,
-                "score": score, "completed": False,
-                "win_hit": None, "ou_hit": None
+                "prob": prob,
+                "win_pick": picks["win_pick"],
+                "pred_margin": pred_margin,
+                "spread_line": odds["home_spread"],
+                "spread_pick": picks["spread_pick"],
+                "spread_diff": picks["spread_diff"],
+                "pred_total": pred_total,
+                "ou_line": ou_line,
+                "diff": ou_diff,
+                "ou_pick": picks["ou_pick"],
+                "ml_pick": picks["ml_pick"],
+                "home_dec": odds["home_dec"],
+                "away_dec": odds["away_dec"],
+                "score": picks["score"],
+                "completed": False,
+                "win_hit": None,
+                "ou_hit": None,
+                "spread_hit": None,
+                "ml_hit": None
             }
         else:
             rec = hist_map[gid]
-            if not rec.get("completed") and rec.get("ou_line") is None and ou is not None:
-                rec["ou_line"] = ou
-                rec["diff"] = diff
-                rec["ou_pick"] = ou_pick
+            if not rec.get("completed") and rec.get("ou_line") is None and ou_line is not None:
+                rec["ou_line"] = ou_line
+                rec["diff"] = ou_diff
+                rec["ou_pick"] = picks["ou_pick"]
+            if not rec.get("completed") and rec.get("spread_line") is None and odds["home_spread"] is not None:
+                rec["spread_line"] = odds["home_spread"]
 
-    # 把已完賽結果自動填回 history
+    # 排序睡前精選，最多 2 場，同場次只留最高分
+    candidate_picks.sort(key=lambda x: x.get("confidence_score", 0), reverse=True)
+    top_picks = []
+    seen_matches = set()
+    for c in candidate_picks:
+        mkey = c["date"] + "|" + c["away"] + "|" + c["home"]
+        if mkey in seen_matches:
+            continue
+        seen_matches.add(mkey)
+        top_picks.append(c)
+        if len(top_picks) >= 2:
+            break
+
+    # 回填已完賽到 history
     for g in completed_games:
         gid = str(g["id"])
         actual_winner = "主" if g["hs"] > g["as"] else "客"
         actual_total = g["hs"] + g["as"]
+        margin_home = g["hs"] - g["as"]
+
         if gid in hist_map:
             rec = hist_map[gid]
             rec["completed"] = True
@@ -487,6 +727,7 @@ def main():
             rec["as"] = g["as"]
             rec["actual_winner"] = actual_winner
             rec["actual_total"] = actual_total
+            rec["actual_margin_home"] = margin_home
 
             wp = rec.get("win_pick", "觀望")
             if wp == "主":
@@ -505,29 +746,55 @@ def main():
             else:
                 rec["ou_hit"] = None
 
+            sp_pick = rec.get("spread_pick", "觀望")
+            sp_line = rec.get("spread_line")
+            if sp_pick in ("主", "客") and sp_line is not None:
+                market_margin_home = -sp_line
+                if sp_pick == "主":
+                    rec["spread_hit"] = margin_home > market_margin_home
+                else:
+                    rec["spread_hit"] = margin_home < market_margin_home
+            else:
+                rec["spread_hit"] = None
+
+            ml_pick = rec.get("ml_pick", "觀望")
+            if ml_pick in ("主", "客"):
+                rec["ml_hit"] = (ml_pick == actual_winner)
+            else:
+                rec["ml_hit"] = None
+
     save_history(hist_map, now_tw)
 
-    # 即時記錄統計（有存到 history 的）
-    live_win_sig = 0
-    live_win_hit = 0
-    live_ou_sig = 0
-    live_ou_hit = 0
+    # 即時統計
+    live_win_sig = live_win_hit = 0
+    live_ou_sig = live_ou_hit = 0
+    live_sp_sig = live_sp_hit = 0
+    live_ml_sig = live_ml_hit = 0
     live_records = []
 
     for rec in hist_map.values():
-        if rec.get("completed"):
-            if rec.get("win_pick") in ("主", "客") and rec.get("win_hit") is not None:
-                live_win_sig += 1
-                if rec["win_hit"]:
-                    live_win_hit += 1
-            if rec.get("ou_pick") in ("大", "小") and rec.get("ou_hit") is not None:
-                live_ou_sig += 1
-                if rec["ou_hit"]:
-                    live_ou_hit += 1
-            live_records.append(rec)
+        if not rec.get("completed"):
+            continue
+        if rec.get("win_pick") in ("主", "客") and rec.get("win_hit") is not None:
+            live_win_sig += 1
+            if rec["win_hit"]:
+                live_win_hit += 1
+        if rec.get("ou_pick") in ("大", "小") and rec.get("ou_hit") is not None:
+            live_ou_sig += 1
+            if rec["ou_hit"]:
+                live_ou_hit += 1
+        if rec.get("spread_pick") in ("主", "客") and rec.get("spread_hit") is not None:
+            live_sp_sig += 1
+            if rec["spread_hit"]:
+                live_sp_hit += 1
+        if rec.get("ml_pick") in ("主", "客") and rec.get("ml_hit") is not None:
+            live_ml_sig += 1
+            if rec["ml_hit"]:
+                live_ml_hit += 1
+        live_records.append(rec)
 
     live_records.sort(key=lambda x: x.get("ts", ""), reverse=True)
-    live_records = live_records[:80]
+    live_records = live_records[:100]
 
     live_summary = {
         "win_sig": live_win_sig,
@@ -536,11 +803,17 @@ def main():
         "ou_sig": live_ou_sig,
         "ou_hit": live_ou_hit,
         "ou_rate": round(live_ou_hit / live_ou_sig * 100, 1) if live_ou_sig else None,
+        "spread_sig": live_sp_sig,
+        "spread_hit": live_sp_hit,
+        "spread_rate": round(live_sp_hit / live_sp_sig * 100, 1) if live_sp_sig else None,
+        "ml_sig": live_ml_sig,
+        "ml_hit": live_ml_hit,
+        "ml_rate": round(live_ml_hit / live_ml_sig * 100, 1) if live_ml_sig else None
     }
 
-    # 近 30 天模型回測
+    # 近 30 天回測（用新模型，不使用未來資料）
     cutoff = now_tw.date() - datetime.timedelta(days=30)
-    bt = {"win_sig": 0, "win_hit": 0, "ou_sig": 0, "ou_hit": 0}
+    bt = {"win_sig": 0, "win_hit": 0, "ou_sig": 0, "ou_hit": 0, "spread_sig": 0, "spread_hit": 0, "ml_sig": 0, "ml_hit": 0}
     bt_details = []
 
     for g in completed_games:
@@ -548,17 +821,24 @@ def main():
         if g_date < cutoff:
             continue
         prior_games = [x for x in completed_games if x["dt"] < g["dt"]]
-        if len(prior_games) < 20:
-            continue
-        h_stat = stats_last10(prior_games, g["home"])
-        a_stat = stats_last10(prior_games, g["away"])
-        if h_stat["n"] < 5 or a_stat["n"] < 5:
+        if len(prior_games) < 30:
             continue
 
-        prob, pred_total = predict(h_stat, a_stat, 0, 0, {"out": 0, "q": 0}, {"out": 0, "q": 0})
+        h_last = calc_stats(prior_games, g["home"], limit=10)
+        a_last = calc_stats(prior_games, g["away"], limit=10)
+        h_season = calc_stats(prior_games, g["home"])
+        a_season = calc_stats(prior_games, g["away"])
+        if h_last["n"] < 5 or a_last["n"] < 5:
+            continue
+
+        prob, pred_total, pred_margin = predict(
+            h_last, a_last, h_season, a_season, 0, 0, {"out": 0, "q": 0}, {"out": 0, "q": 0}
+        )
+
         actual_home_win = g["hs"] > g["as"]
         actual_winner = "主" if actual_home_win else "客"
         actual_total = g["hs"] + g["as"]
+        margin_home = g["hs"] - g["as"]
 
         win_pick = "主" if prob >= 0.60 else ("客" if prob <= 0.40 else "觀望")
         win_hit = None
@@ -573,13 +853,13 @@ def main():
             if win_hit:
                 bt["win_hit"] += 1
 
-        ou_line = g["ou"]
-        diff = round(pred_total - ou_line, 1) if ou_line is not None else None
+        ou_line = g["odds"]["ou_line"]
+        ou_diff = round(pred_total - ou_line, 1) if ou_line is not None else None
         ou_pick = "觀望"
-        if diff is not None:
-            if diff >= 4.5:
+        if ou_diff is not None:
+            if ou_diff >= 4.5:
                 ou_pick = "大"
-            elif diff <= -4.5:
+            elif ou_diff <= -4.5:
                 ou_pick = "小"
         ou_hit = None
         if ou_line is not None:
@@ -594,6 +874,49 @@ def main():
                 if ou_hit:
                     bt["ou_hit"] += 1
 
+        spread_line = g["odds"]["home_spread"]
+        sp_pick = "觀望"
+        sp_diff = None
+        if spread_line is not None:
+            market_margin_home = -spread_line
+            sp_diff = round(pred_margin - market_margin_home, 1)
+            if sp_diff >= 3.5:
+                sp_pick = "主"
+            elif sp_diff <= -3.5:
+                sp_pick = "客"
+        sp_hit = None
+        if sp_pick in ("主", "客") and spread_line is not None:
+            market_margin_home = -spread_line
+            if sp_pick == "主":
+                sp_hit = margin_home > market_margin_home
+            else:
+                sp_hit = margin_home < market_margin_home
+            bt["spread_sig"] += 1
+            if sp_hit:
+                bt["spread_hit"] += 1
+
+        h_dec = g["odds"]["home_dec"]
+        a_dec = g["odds"]["away_dec"]
+        h_imp = g["odds"]["home_imp"]
+        a_imp = g["odds"]["away_imp"]
+        ml_pick = "觀望"
+        ml_edge = None
+        ml_hit = None
+        if h_dec and a_dec and h_imp is not None and a_imp is not None:
+            edge_home = prob - h_imp
+            edge_away = (1.0 - prob) - a_imp
+            if a_dec >= 2.0 and edge_away >= 0.08:
+                ml_pick = "客"
+                ml_edge = edge_away
+            elif h_dec >= 2.0 and edge_home >= 0.08:
+                ml_pick = "主"
+                ml_edge = edge_home
+            if ml_pick in ("主", "客"):
+                ml_hit = (ml_pick == actual_winner)
+                bt["ml_sig"] += 1
+                if ml_hit:
+                    bt["ml_hit"] += 1
+
         g_tw_dt = g["dt"].astimezone(TZ_OFFSET)
         bt_details.append({
             "date": g_tw_dt.strftime("%m/%d %H:%M"),
@@ -604,16 +927,23 @@ def main():
             "win_hit": win_hit,
             "actual_winner": actual_winner,
             "hs": g["hs"], "as": g["as"],
+            "pred_margin": pred_margin,
+            "spread_line": spread_line,
+            "spread_pick": sp_pick,
+            "spread_diff": sp_diff,
+            "spread_hit": sp_hit,
             "pred_total": pred_total,
             "ou_line": ou_line,
-            "diff": diff,
+            "diff": ou_diff,
             "ou_pick": ou_pick,
             "actual_total": actual_total,
-            "ou_hit": ou_hit
+            "ou_hit": ou_hit,
+            "ml_pick": ml_pick,
+            "ml_hit": ml_hit
         })
 
     bt_details.sort(key=lambda x: x.get("ts", ""), reverse=True)
-    bt_details = bt_details[:80]
+    bt_details = bt_details[:100]
 
     bt_out = {
         "win_sig": bt["win_sig"],
@@ -622,20 +952,28 @@ def main():
         "ou_sig": bt["ou_sig"],
         "ou_hit": bt["ou_hit"],
         "ou_rate": round(bt["ou_hit"] / bt["ou_sig"] * 100, 1) if bt["ou_sig"] else None,
+        "spread_sig": bt["spread_sig"],
+        "spread_hit": bt["spread_hit"],
+        "spread_rate": round(bt["spread_hit"] / bt["spread_sig"] * 100, 1) if bt["spread_sig"] else None,
+        "ml_sig": bt["ml_sig"],
+        "ml_hit": bt["ml_hit"],
+        "ml_rate": round(bt["ml_hit"] / bt["ml_sig"] * 100, 1) if bt["ml_sig"] else None
     }
 
     output = {
         "updated": now_tw.strftime("%Y-%m-%d %H:%M"),
         "games": output_games,
+        "top_picks": top_picks,
         "backtest": bt_out,
         "live_summary": live_summary,
         "live_records": live_records,
         "backtest_details": bt_details
     }
+
     with open("data.json", "w", encoding="utf-8") as f:
         json.dump(output, f, ensure_ascii=False, indent=2)
 
-    print("完成，場次:", len(output_games), "即時記錄:", live_summary, "回測:", bt_out)
+    print("完成，場次:", len(output_games), "睡前精選:", len(top_picks), "回測:", bt_out)
 
 if __name__ == "__main__":
     main()
