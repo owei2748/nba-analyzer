@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-18 00:31",
+  "updated": "2026-12-18 01:37",
   "games": [
     {
       "id": "401910130",
@@ -79,8 +79,8 @@
       "prob": 0.7074,
       "pred_margin": 6.6,
       "pred_total": 222.8,
-      "ou_line": 227.5,
-      "diff": -4.7,
+      "ou_line": 228.5,
+      "diff": -5.7,
       "spread_line": 2.5,
       "spread_diff": 9.1,
       "home_dec": null,
@@ -1091,7 +1091,6 @@
         "total_out": 2,
         "impact": 0.0,
         "list": [
-          "Kasparas Jakucionis(Day-To-Day)",
           "Nate Ament(Day-To-Day)",
           "Jaime Jaquez Jr.(Day-To-Day)",
           "Kyle Kuzma(Out)",
