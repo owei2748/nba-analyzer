@@ -261,7 +261,6 @@ def player_tier(name, key_list):
     if not name:
         return 0
     low = name.lower()
-
     matched_ppg = None
     matched_mpg = None
     if key_list:
@@ -271,16 +270,13 @@ def player_tier(name, key_list):
                 matched_ppg = p.get("ppg", 0.0)
                 matched_mpg = p.get("mpg", 0.0)
                 break
-
     star_hit = any(sw.lower() in low for sw in STAR_KEYWORDS)
-
     if matched_ppg is not None:
         if matched_ppg >= 20.0 or (star_hit and (matched_ppg >= 15.0 or matched_mpg >= 28.0)):
             return 2
         if matched_ppg >= 12.0 or matched_mpg >= 24.0:
             return 1
         return 0
-
     if star_hit:
         return 2
     return 0
@@ -294,7 +290,7 @@ def fetch_injuries(key_map):
         cn = cn_name(t)
         keys = key_map.get(cn) or []
         items = []
-        out_count, q_count = 0, 0
+        out_count, q_count, q_star = 0, 0, 0
         impact = 0.0
 
         for it in t.get("injuries") or []:
@@ -309,24 +305,26 @@ def fetch_injuries(key_map):
             if is_out:
                 out_count += 1
                 if tier == 2:
-                    impact += 3.5
+                    impact += 3.0
                 elif tier == 1:
-                    impact += 2.0
+                    impact += 1.5
             elif is_q:
                 q_count += 1
                 if tier == 2:
-                    impact += 1.0
+                    q_star += 1
+                    impact += 0.8
                 elif tier == 1:
-                    impact += 0.5
+                    impact += 0.4
 
             if name:
                 tag = "*" if tier > 0 else ""
                 items.append(f"{name}{tag}({status})")
 
-        impact = min(impact, 6.0)
+        impact = min(impact, 5.0)
         out[cn] = {
             "out": min(out_count, 3),
             "q": min(q_count, 2),
+            "q_star": min(q_star, 2),
             "total_out": out_count,
             "impact": round(impact, 1),
             "list": items[:10]
@@ -341,7 +339,7 @@ def calc_stats(games, team_cn, limit=None):
     if not gs:
         return {"n": 0, "w": 0, "l": 0, "pf": 112.0, "pa": 112.0, "net": 0.0, "total": 224.0}
     w = 0
-    pf_sum, pa_sum, capped_sum = 0.0, 0.0, 0.0
+    pf_sum, pa_sum, capped_sum, tot_sum = 0.0, 0.0, 0.0, 0.0
     for g in gs:
         if g["home"] == team_cn:
             pf, pa = g["hs"], g["as"]
@@ -349,9 +347,9 @@ def calc_stats(games, team_cn, limit=None):
             pf, pa = g["as"], g["hs"]
         pf_sum += pf
         pa_sum += pa
+        tot_sum += (pf + pa)
         margin = pf - pa
-        capped = max(-15.0, min(15.0, margin))
-        capped_sum += capped
+        capped_sum += max(-15.0, min(15.0, margin))
         if pf > pa:
             w += 1
     n = len(gs)
@@ -361,93 +359,130 @@ def calc_stats(games, team_cn, limit=None):
         "n": n, "w": w, "l": n - w,
         "pf": pf, "pa": pa,
         "net": round(capped_sum / n, 1),
-        "total": round(pf + pa, 1)
+        "total": round(tot_sum / n, 1)
     }
 
-def predict(h_last, a_last, h_season, a_season, b2b_h, b2b_a, h_rest, a_rest, h_4in3, a_4in3, h_inj, a_inj):
-    h_mix_net = 0.70 * h_season["net"] + 0.30 * h_last["net"]
-    a_mix_net = 0.70 * a_season["net"] + 0.30 * a_last["net"]
-    h_mix_total = 0.70 * h_season["total"] + 0.30 * h_last["total"]
-    a_mix_total = 0.70 * a_season["total"] + 0.30 * a_last["total"]
+def predict_market_anchored(h_last, a_last, h_season, a_season, odds, b2b_h, b2b_a, h_rest, a_rest, h_4in3, a_4in3, h_inj, a_inj):
+    spread = odds["home_spread"]
+    ou_line = odds["ou_line"]
+    h_imp = odds["home_imp"]
+    a_imp = odds["away_imp"]
 
-    pred_margin = (h_mix_net - a_mix_net) + 2.5
-    if b2b_a:
-        pred_margin += 1.5
-    if b2b_h:
-        pred_margin -= 1.5
-    if h_4in3:
-        pred_margin -= 1.0
-    if a_4in3:
-        pred_margin += 1.0
-    if h_rest >= 2 and a_rest == 0:
-        pred_margin += 0.8
-    if a_rest >= 2 and h_rest == 0:
-        pred_margin -= 0.8
+    # 近況相對整季的走勢修正（很小幅，避免亂翻盤口）
+    h_mom = h_last["net"] - h_season["net"]
+    a_mom = a_last["net"] - a_season["net"]
+    mom_adj = max(-2.0, min(2.0, (h_mom - a_mom) * 0.25))
 
-    pred_margin -= h_inj.get("impact", 0.0)
-    pred_margin += a_inj.get("impact", 0.0)
+    rest_adj = 0.0
+    if b2b_h: rest_adj -= 1.5
+    if b2b_a: rest_adj += 1.5
+    if h_4in3: rest_adj -= 0.8
+    if a_4in3: rest_adj += 0.8
+    if h_rest >= 2 and a_rest == 0: rest_adj += 0.5
+    if a_rest >= 2 and h_rest == 0: rest_adj -= 0.5
+    rest_adj = max(-2.5, min(2.5, rest_adj))
 
-    prob = 1.0 / (1.0 + math.exp(-pred_margin / 7.5))
-    prob = max(0.15, min(0.80, prob))
+    # 傷病只給很小修正，因為盤口已消化大部分；有球星成疑另外標記避開
+    inj_adj = max(-2.0, min(2.0, a_inj.get("impact", 0.0) * 0.4 - h_inj.get("impact", 0.0) * 0.4))
 
-    pred_total = (h_mix_total + a_mix_total) / 2.0 - (h_inj.get("impact", 0.0) + a_inj.get("impact", 0.0)) * 0.5
+    if spread is not None:
+        market_margin_home = -float(spread)
+        pred_margin = market_margin_home + mom_adj + rest_adj + inj_adj
+        if h_imp is not None:
+            base_prob = h_imp
+            prob = base_prob + (pred_margin - market_margin_home) / 25.0
+        else:
+            prob = 1.0 / (1.0 + math.exp(-pred_margin / 6.5))
+        prob = max(0.10, min(0.90, prob))
+    else:
+        h_mix_net = 0.70 * h_season["net"] + 0.30 * h_last["net"]
+        a_mix_net = 0.70 * a_season["net"] + 0.30 * a_last["net"]
+        pred_margin = (h_mix_net - a_mix_net) + 2.5 + mom_adj + rest_adj + inj_adj
+        prob = 1.0 / (1.0 + math.exp(-pred_margin / 7.5))
+        prob = max(0.15, min(0.85, prob))
+
+    # 大小分：以盤口為錨，近10實際總分只做 35% 修正，且限制在 ±4.5 內
+    recent_tot_avg = (h_last["total"] + a_last["total"]) / 2.0
+    season_tot_avg = (h_season["total"] + a_season["total"]) / 2.0
+    if ou_line is not None:
+        blend = 0.65 * float(ou_line) + 0.35 * (0.7 * recent_tot_avg + 0.3 * season_tot_avg)
+        injury_drag = (h_inj.get("impact", 0.0) + a_inj.get("impact", 0.0)) * 0.25
+        pred_total = blend - injury_drag
+        pred_total = max(float(ou_line) - 4.5, min(float(ou_line) + 4.5, pred_total))
+    else:
+        pred_total = 0.7 * recent_tot_avg + 0.3 * season_tot_avg - (h_inj.get("impact", 0.0) + a_inj.get("impact", 0.0)) * 0.25
+
     return round(prob, 4), round(pred_total, 1), round(pred_margin, 1)
 
-def evaluate_picks(prob, pred_margin, pred_total, spread_line, ou_line, home_dec, away_dec, home_imp, away_imp, q_h, q_a):
+def evaluate_picks(prob, pred_margin, pred_total, spread_line, ou_line, home_dec, away_dec, home_imp, away_imp, h_last, a_last, h_inj, a_inj):
+    # 預設全部觀望
+    win_pick = "觀望"
     spread_pick = "觀望"
     spread_diff = None
     spread_text = ""
-    if spread_line is not None:
-        market_margin_home = -spread_line
-        spread_diff = round(pred_margin - market_margin_home, 1)
-        if spread_diff >= 3.5:
-            spread_pick = "主"
-            spread_text = f"主 {spread_line:+.1f}"
-        elif spread_diff <= -3.5:
-            spread_pick = "客"
-            spread_text = f"客 {-spread_line:+.1f}"
-
-    ou_diff = round(pred_total - ou_line, 1) if ou_line is not None else None
     ou_pick = "觀望"
-    if ou_diff is not None:
-        if ou_diff >= 4.5:
-            ou_pick = "大"
-        elif ou_diff <= -4.5:
-            ou_pick = "小"
-
+    ou_diff = round(pred_total - ou_line, 1) if ou_line is not None else None
     ml_pick = "觀望"
     ml_edge = None
-    if home_dec and away_dec and home_dec > 1 and away_dec > 1 and home_imp is not None and away_imp is not None:
-        prob_away = 1.0 - prob
-        edge_home = prob - home_imp
-        edge_away = prob_away - away_imp
-        if away_dec >= 2.0 and edge_away >= 0.08:
-            ml_pick = "客"
-            ml_edge = round(edge_away, 4)
-        elif home_dec >= 2.0 and edge_home >= 0.08:
-            ml_pick = "主"
-            ml_edge = round(edge_home, 4)
 
-    gtg_risk = (q_h > 0) or (q_a > 0)
+    gtg_risk = (h_inj.get("q_star", 0) > 0) or (a_inj.get("q_star", 0) > 0)
+
+    # 1) 獨贏/讓分高勝率共振：只做盤口強方（讓分 >= 3.5），不反市場
+    if spread_line is not None:
+        s = float(spread_line)
+        market_margin = -s  # 正數=主隊讓分
+        spread_diff = round(pred_margin - market_margin, 1)
+
+        if abs(s) >= 3.5:
+            favorite_is_home = s < 0
+            if favorite_is_home:
+                fav_last, fav_season = h_last, None
+                fav_ok = (h_last["w"] / max(1, h_last["n"]) >= 0.5) and (h_last["net"] >= -3.0)
+                if fav_ok and not gtg_risk:
+                    win_pick = "主"
+                    if spread_diff >= 1.0:
+                        spread_pick = "主"
+                        spread_text = f"主 {s:+.1f}"
+            else:
+                fav_ok = (a_last["w"] / max(1, a_last["n"]) >= 0.5) and (a_last["net"] >= -3.0)
+                if fav_ok and not gtg_risk:
+                    win_pick = "客"
+                    if spread_diff <= -1.0:
+                        spread_pick = "客"
+                        spread_text = f"客 {-s:+.1f}"
+
+    # 2) 大小分：只在盤口與近期總分同向、且差距 2.5~5.0 才推
+    if ou_line is not None and ou_diff is not None:
+        recent_h_dir = h_last["total"] - ou_line
+        recent_a_dir = a_last["total"] - ou_line
+        if 2.5 <= abs(ou_diff) <= 5.0:
+            if ou_diff > 0 and (recent_h_dir > -2.0 and recent_a_dir > -2.0):
+                ou_pick = "大"
+            elif ou_diff < 0 and (recent_h_dir < 2.0 and recent_a_dir < 2.0):
+                ou_pick = "小"
+
+    # 3) 2.x 高賠：先關閉自動推（NBA 統計模型很容易反市場），避免亂報
+    ml_pick = "觀望"
+    ml_edge = None
 
     anomaly = False
-    if spread_diff is not None and abs(spread_diff) > 8.0:
+    if spread_diff is not None and abs(spread_diff) > 6.0:
         anomaly = True
-    if ou_diff is not None and abs(ou_diff) > 8.0:
-        anomaly = True
-    if ml_edge is not None and abs(ml_edge) > 0.12:
+    if ou_diff is not None and abs(ou_diff) > 5.5:
         anomaly = True
 
     confs = []
     if spread_pick != "觀望" and spread_diff is not None:
-        confs.append(abs(spread_diff) / 3.5)
+        confs.append(1.2 + abs(spread_diff) / 5.0)
+    if win_pick != "觀望" and spread_line is not None and abs(spread_line) >= 3.5:
+        confs.append(1.0 + min(2.0, abs(spread_line) / 8.0))
     if ou_pick != "觀望" and ou_diff is not None:
-        confs.append(abs(ou_diff) / 4.5)
-    if ml_pick != "觀望" and ml_edge is not None:
-        confs.append(abs(ml_edge) / 0.08)
+        confs.append(1.1 + abs(ou_diff) / 5.0)
+
     confidence = round(max(confs), 2) if confs else 0.0
 
     return {
+        "win_pick": win_pick,
         "spread_pick": spread_pick,
         "spread_diff": spread_diff,
         "spread_text": spread_text,
@@ -574,7 +609,6 @@ def main():
     output_games = []
     normal_candidates = []
     watch_candidates = []
-
     sleep_cutoff = now_tw + datetime.timedelta(hours=6)
 
     for g in upcoming_today:
@@ -583,11 +617,10 @@ def main():
         h_season = calc_stats(completed_games, g["home"])
         a_season = calc_stats(completed_games, g["away"])
 
-        h_inj = injuries.get(g["home"], {"out": 0, "q": 0, "total_out": 0, "impact": 0.0, "list": []})
-        a_inj = injuries.get(g["away"], {"out": 0, "q": 0, "total_out": 0, "impact": 0.0, "list": []})
+        h_inj = injuries.get(g["home"], {"out": 0, "q": 0, "q_star": 0, "total_out": 0, "impact": 0.0, "list": []})
+        a_inj = injuries.get(g["away"], {"out": 0, "q": 0, "q_star": 0, "total_out": 0, "impact": 0.0, "list": []})
 
         game_et_date = g["dt"].astimezone(ET_OFFSET).date()
-
         h_dates = [x for x in team_game_dates.get(g["home"], []) if x < game_et_date]
         a_dates = [x for x in team_game_dates.get(g["away"], []) if x < game_et_date]
         h_last_date = h_dates[-1] if h_dates else None
@@ -603,18 +636,18 @@ def main():
         h_4in3 = 1 if len(h_recent_dates) >= 3 else 0
         a_4in3 = 1 if len(a_recent_dates) >= 3 else 0
 
-        prob, pred_total, pred_margin = predict(
-            h_last, a_last, h_season, a_season,
+        odds = g["odds"]
+        prob, pred_total, pred_margin = predict_market_anchored(
+            h_last, a_last, h_season, a_season, odds,
             b2b_h, b2b_a, h_rest, a_rest, h_4in3, a_4in3, h_inj, a_inj
         )
 
-        odds = g["odds"]
         picks = evaluate_picks(
             prob, pred_margin, pred_total,
             odds["home_spread"], odds["ou_line"],
             odds["home_dec"], odds["away_dec"],
             odds["home_imp"], odds["away_imp"],
-            h_inj.get("q", 0), a_inj.get("q", 0)
+            h_last, a_last, h_inj, a_inj
         )
 
         g_tw_dt = g["dt"].astimezone(TZ_OFFSET)
@@ -645,7 +678,7 @@ def main():
             "away_dec": odds["away_dec"],
             "home_imp": odds["home_imp"],
             "away_imp": odds["away_imp"],
-            "win_pick": "主" if prob >= 0.60 else ("客" if prob <= 0.40 else "觀望"),
+            "win_pick": picks["win_pick"],
             "ou_pick": picks["ou_pick"],
             "spread_pick": picks["spread_pick"],
             "spread_text": picks["spread_text"],
@@ -662,27 +695,18 @@ def main():
                 "id": game_obj["id"],
                 "date": game_obj["date"],
                 "ts": game_obj["ts"],
-                "away": g["away"],
-                "home": g["home"],
-                "prob": prob,
-                "pred_margin": pred_margin,
-                "pred_total": pred_total,
-                "ou_line": odds["ou_line"],
-                "ou_diff": picks["ou_diff"],
-                "spread_line": odds["home_spread"],
-                "spread_diff": picks["spread_diff"],
-                "home_dec": odds["home_dec"],
-                "away_dec": odds["away_dec"]
+                "away": g["away"], "home": g["home"],
+                "prob": prob, "pred_margin": pred_margin, "pred_total": pred_total,
+                "ou_line": odds["ou_line"], "ou_diff": picks["ou_diff"],
+                "spread_line": odds["home_spread"], "spread_diff": picks["spread_diff"],
+                "home_dec": odds["home_dec"], "away_dec": odds["away_dec"]
             }
 
             def add_cand(market, pick, line_text, edge, conf):
                 cand = dict(base_info)
                 cand.update({
-                    "market": market,
-                    "pick": pick,
-                    "line_text": line_text,
-                    "edge": edge,
-                    "confidence_score": round(conf, 2),
+                    "market": market, "pick": pick, "line_text": line_text,
+                    "edge": edge, "confidence_score": round(conf, 2),
                     "anomaly": picks["anomaly"]
                 })
                 if picks["anomaly"]:
@@ -690,13 +714,15 @@ def main():
                 else:
                     normal_candidates.append(cand)
 
-            if picks["spread_pick"] != "觀望" and picks["spread_diff"] is not None:
-                add_cand("讓分", picks["spread_pick"], picks["spread_text"], picks["spread_diff"], abs(picks["spread_diff"]) / 3.5)
+            if picks["win_pick"] in ("主", "客") and odds["home_spread"] is not None and abs(odds["home_spread"]) >= 3.5:
+                pick_side = picks["win_pick"]
+                dec = odds["home_dec"] if pick_side == "主" else odds["away_dec"]
+                add_cand("強隊獨贏", pick_side, f"盤口 {odds['home_spread']:+.1f} / 賠率 {dec or '-'}", picks["spread_diff"] or 0, picks["confidence_score"])
+            elif picks["spread_pick"] != "觀望":
+                add_cand("讓分", picks["spread_pick"], picks["spread_text"], picks["spread_diff"] or 0, picks["confidence_score"])
+
             if picks["ou_pick"] != "觀望" and picks["ou_diff"] is not None:
-                add_cand("大小分", picks["ou_pick"], f"{odds['ou_line']}（差 {picks['ou_diff']:+.1f}）", picks["ou_diff"], abs(picks["ou_diff"]) / 4.5)
-            if picks["ml_pick"] != "觀望" and picks["ml_edge"] is not None:
-                dec = odds["away_dec"] if picks["ml_pick"] == "客" else odds["home_dec"]
-                add_cand("獨贏(2.x)", picks["ml_pick"], f"賠率 {dec}", picks["ml_edge"], abs(picks["ml_edge"]) / 0.08)
+                add_cand("大小分", picks["ou_pick"], f"{odds['ou_line']}（差 {picks['ou_diff']:+.1f}）", picks["ou_diff"], picks["confidence_score"])
 
         gid = str(g["id"])
         if gid not in hist_map:
@@ -707,7 +733,7 @@ def main():
                 "ts": game_obj["ts"],
                 "away": g["away"], "home": g["home"],
                 "prob": prob,
-                "win_pick": game_obj["win_pick"],
+                "win_pick": picks["win_pick"],
                 "pred_margin": pred_margin,
                 "spread_line": odds["home_spread"],
                 "spread_pick": picks["spread_pick"],
@@ -737,7 +763,11 @@ def main():
                     rec["spread_line"] = odds["home_spread"]
                     rec["spread_pick"] = picks["spread_pick"]
                     rec["spread_diff"] = picks["spread_diff"]
+                if rec.get("win_pick") == "觀望" and picks["win_pick"] in ("主", "客"):
+                    rec["win_pick"] = picks["win_pick"]
+                    rec["prob"] = prob
 
+    # 睡前精選：最多 2 場，同場只留最高信心市場
     normal_candidates.sort(key=lambda x: x.get("confidence_score", 0), reverse=True)
     top_picks = []
     seen_matches = set()
@@ -762,6 +792,7 @@ def main():
         if len(watch_picks) >= 3:
             break
 
+    # 回填完賽
     for g in completed_games:
         gid = str(g["id"])
         actual_winner = "主" if g["hs"] > g["as"] else "客"
@@ -833,6 +864,8 @@ def main():
         live_records.append(rec)
 
     live_records.sort(key=lambda x: x.get("ts", ""), reverse=True)
+    live_records = live_records[:100]
+
     live_summary = {
         "win_sig": live["win_sig"], "win_hit": live["win_hit"],
         "win_rate": round(live["win_hit"] / live["win_sig"] * 100, 1) if live["win_sig"] else None,
@@ -844,6 +877,7 @@ def main():
         "ml_rate": round(live["ml_hit"] / live["ml_sig"] * 100, 1) if live["ml_sig"] else None
     }
 
+    # 近30天回測：獨贏強隊共振（只用場前資料）
     cutoff = now_tw.date() - datetime.timedelta(days=30)
     bt = {"win_sig": 0, "win_hit": 0, "ou_sig": 0, "ou_hit": 0, "spread_sig": 0, "spread_hit": 0, "ml_sig": 0, "ml_hit": 0}
     bt_details = []
@@ -860,15 +894,30 @@ def main():
         a_season = calc_stats(prior_games, g["away"])
         if h_last["n"] < 5 or a_last["n"] < 5:
             continue
-        prob, pred_total, pred_margin = predict(
-            h_last, a_last, h_season, a_season, 0, 0, 1, 1, 0, 0,
-            {"out": 0, "q": 0, "impact": 0.0}, {"out": 0, "q": 0, "impact": 0.0}
+
+        odds = g["odds"]
+        prob, pred_total, pred_margin = predict_market_anchored(
+            h_last, a_last, h_season, a_season, odds,
+            0, 0, 1, 1, 0, 0,
+            {"out": 0, "q": 0, "q_star": 0, "impact": 0.0},
+            {"out": 0, "q": 0, "q_star": 0, "impact": 0.0}
         )
+        picks = evaluate_picks(
+            prob, pred_margin, pred_total,
+            odds["home_spread"], odds["ou_line"],
+            odds["home_dec"], odds["away_dec"],
+            odds["home_imp"], odds["away_imp"],
+            h_last, a_last,
+            {"out": 0, "q": 0, "q_star": 0, "impact": 0.0},
+            {"out": 0, "q": 0, "q_star": 0, "impact": 0.0}
+        )
+
         actual_home_win = g["hs"] > g["as"]
         actual_winner = "主" if actual_home_win else "客"
         actual_total = g["hs"] + g["as"]
         margin_home = g["hs"] - g["as"]
-        win_pick = "主" if prob >= 0.60 else ("客" if prob <= 0.40 else "觀望")
+
+        win_pick = picks["win_pick"]
         win_hit = None
         if win_pick == "主":
             win_hit = actual_home_win
@@ -879,9 +928,9 @@ def main():
             bt["win_sig"] += 1
             if win_hit: bt["win_hit"] += 1
 
-        ou_line = g["odds"]["ou_line"]
-        ou_diff = round(pred_total - ou_line, 1) if ou_line is not None else None
-        ou_pick = "大" if (ou_diff is not None and ou_diff >= 4.5) else ("小" if (ou_diff is not None and ou_diff <= -4.5) else "觀望")
+        ou_pick = picks["ou_pick"]
+        ou_line = odds["ou_line"]
+        ou_diff = picks["ou_diff"]
         ou_hit = None
         if ou_line is not None:
             if ou_pick == "大":
@@ -893,33 +942,18 @@ def main():
                 bt["ou_sig"] += 1
                 if ou_hit: bt["ou_hit"] += 1
 
-        spread_line = g["odds"]["home_spread"]
-        sp_pick = "觀望"
-        sp_diff = None
-        if spread_line is not None:
-            sp_diff = round(pred_margin - (-spread_line), 1)
-            if sp_diff >= 3.5: sp_pick = "主"
-            elif sp_diff <= -3.5: sp_pick = "客"
+        spread_line = odds["home_spread"]
+        sp_pick = picks["spread_pick"]
+        sp_diff = picks["spread_diff"]
         sp_hit = None
         if sp_pick in ("主", "客") and spread_line is not None:
-            market_margin = -spread_line
-            sp_hit = margin_home > market_margin if sp_pick == "主" else margin_home < market_margin
+            market_margin_home = -spread_line
+            if sp_pick == "主":
+                sp_hit = margin_home > market_margin_home
+            else:
+                sp_hit = margin_home < market_margin_home
             bt["spread_sig"] += 1
             if sp_hit: bt["spread_hit"] += 1
-
-        h_dec, a_dec = g["odds"]["home_dec"], g["odds"]["away_dec"]
-        h_imp, a_imp = g["odds"]["home_imp"], g["odds"]["away_imp"]
-        ml_pick = "觀望"
-        ml_hit = None
-        if h_dec and a_dec and h_imp is not None and a_imp is not None:
-            edge_home = prob - h_imp
-            edge_away = (1.0 - prob) - a_imp
-            if a_dec >= 2.0 and edge_away >= 0.08: ml_pick = "客"
-            elif h_dec >= 2.0 and edge_home >= 0.08: ml_pick = "主"
-            if ml_pick in ("主", "客"):
-                ml_hit = (ml_pick == actual_winner)
-                bt["ml_sig"] += 1
-                if ml_hit: bt["ml_hit"] += 1
 
         g_tw_dt = g["dt"].astimezone(TZ_OFFSET)
         bt_details.append({
@@ -934,7 +968,7 @@ def main():
             "spread_line": spread_line, "spread_pick": sp_pick, "spread_diff": sp_diff, "spread_hit": sp_hit,
             "pred_total": pred_total,
             "ou_line": ou_line, "diff": ou_diff, "ou_pick": ou_pick, "actual_total": actual_total, "ou_hit": ou_hit,
-            "ml_pick": ml_pick, "ml_hit": ml_hit
+            "ml_pick": "觀望", "ml_hit": None
         })
 
     bt_details.sort(key=lambda x: x.get("ts", ""), reverse=True)
