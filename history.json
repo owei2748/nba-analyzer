@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-18 09:11",
+  "updated": "2026-12-18 12:22",
   "records": [
     {
       "id": "401910134",
@@ -358,10 +358,17 @@
       "diff": -3.7,
       "ou_pick": "觀望",
       "score": 15.17,
-      "completed": false,
-      "win_hit": null,
+      "completed": true,
+      "win_hit": false,
       "ou_hit": null,
-      "spread_line": 1.5
+      "spread_line": 1.5,
+      "hs": 100.0,
+      "as": 108.0,
+      "actual_winner": "客",
+      "actual_total": 208.0,
+      "actual_margin_home": -8.0,
+      "spread_hit": null,
+      "ml_hit": null
     },
     {
       "id": "401910131",
@@ -377,10 +384,17 @@
       "diff": -4.3,
       "ou_pick": "觀望",
       "score": 19.85,
-      "completed": false,
-      "win_hit": null,
+      "completed": true,
+      "win_hit": false,
       "ou_hit": null,
-      "spread_line": -5.5
+      "spread_line": -5.5,
+      "hs": 111.0,
+      "as": 108.0,
+      "actual_winner": "主",
+      "actual_total": 219.0,
+      "actual_margin_home": 3.0,
+      "spread_hit": null,
+      "ml_hit": null
     },
     {
       "id": "401910129",
