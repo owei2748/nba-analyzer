@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-18 12:22",
+  "updated": "2026-12-18 12:28",
   "records": [
     {
       "id": "401910134",
@@ -339,10 +339,17 @@
       "diff": -6.6,
       "ou_pick": "小",
       "score": 0.0,
-      "completed": false,
+      "completed": true,
       "win_hit": null,
-      "ou_hit": null,
-      "spread_line": -7.5
+      "ou_hit": false,
+      "spread_line": -7.5,
+      "hs": 115.0,
+      "as": 122.0,
+      "actual_winner": "客",
+      "actual_total": 237.0,
+      "actual_margin_home": -7.0,
+      "spread_hit": null,
+      "ml_hit": null
     },
     {
       "id": "401910130",
