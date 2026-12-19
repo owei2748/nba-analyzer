@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-20 03:29",
+  "updated": "2026-12-20 06:45",
   "games": [
     {
       "id": "401910145",
@@ -47,12 +47,11 @@
       },
       "home_inj": {
         "out": 1,
-        "q": 1,
+        "q": 0,
         "q_star": 0,
         "total_out": 1,
         "impact": 0.0,
         "list": [
-          "Brandon Miller(Day-To-Day)",
           "Kon Knueppel(Out)"
         ]
       },
@@ -60,11 +59,9 @@
         "out": 3,
         "q": 0,
         "q_star": 0,
-        "total_out": 5,
-        "impact": 5.0,
+        "total_out": 3,
+        "impact": 3.0,
         "list": [
-          "Yang Hansen*(Out)",
-          "Jrue Holiday(Out)",
           "Damian Lillard(Out)",
           "Vit Krejci(Out)",
           "Shaedon Sharpe*(Out)"
@@ -76,13 +73,13 @@
       "rest_away": 1,
       "four_in_three_home": 0,
       "four_in_three_away": 0,
-      "prob": 0.4312,
-      "pred_margin": -1.8,
-      "pred_total": 213.6,
+      "prob": 0.3721,
+      "pred_margin": -3.4,
+      "pred_total": 214.0,
       "ou_line": 213.5,
-      "diff": 0.1,
-      "spread_line": 3.5,
-      "spread_diff": 1.7,
+      "diff": 0.5,
+      "spread_line": 4.5,
+      "spread_diff": 1.1,
       "home_dec": null,
       "away_dec": null,
       "home_imp": null,
@@ -179,9 +176,9 @@
       "four_in_three_away": 0,
       "prob": 0.6706,
       "pred_margin": 4.6,
-      "pred_total": 215.7,
-      "ou_line": 216.5,
-      "diff": -0.8,
+      "pred_total": 216.3,
+      "ou_line": 217.5,
+      "diff": -1.2,
       "spread_line": -4.5,
       "spread_diff": 0.1,
       "home_dec": null,
@@ -249,9 +246,9 @@
         "total_out": 6,
         "impact": 0.0,
         "list": [
-          "Jett Howard(Out)",
           "Sergio de Larrea(Out)",
           "Tarik Biberovic(Out)",
+          "Jett Howard(Out)",
           "Kyrie Irving(Out)",
           "P.J. Washington(Out)",
           "Dereck Lively II(Out)"
@@ -259,12 +256,17 @@
       },
       "away_inj": {
         "out": 1,
-        "q": 1,
+        "q": 2,
         "q_star": 0,
         "total_out": 1,
         "impact": 0.0,
         "list": [
+          "Norman Powell(Day-To-Day)",
+          "Patrick Williams(Day-To-Day)",
+          "Jalen Smith(Day-To-Day)",
+          "Tre Jones(Day-To-Day)",
           "Noa Essengue(Day-To-Day)",
+          "Josh Giddey(Day-To-Day)",
           "Caleb Wilson(Out)"
         ]
       },
@@ -350,14 +352,16 @@
         ]
       },
       "away_inj": {
-        "out": 1,
-        "q": 1,
+        "out": 2,
+        "q": 2,
         "q_star": 0,
-        "total_out": 1,
+        "total_out": 2,
         "impact": 3.0,
         "list": [
+          "Adou Thiero(Day-To-Day)",
           "Matisse Thybulle(Day-To-Day)",
-          "Bronny James*(Out)"
+          "Bronny James*(Out)",
+          "Luka Doncic(Out)"
         ]
       },
       "b2b_home": 0,
@@ -366,12 +370,12 @@
       "rest_away": 0,
       "four_in_three_home": 0,
       "four_in_three_away": 0,
-      "prob": 0.7424,
-      "pred_margin": 6.9,
-      "pred_total": 230.4,
-      "ou_line": 232.5,
-      "diff": -2.1,
-      "spread_line": -5.5,
+      "prob": 0.7968,
+      "pred_margin": 8.9,
+      "pred_total": 229.7,
+      "ou_line": 231.5,
+      "diff": -1.8,
+      "spread_line": -7.5,
       "spread_diff": 1.4,
       "home_dec": null,
       "away_dec": null,
@@ -433,22 +437,22 @@
       },
       "home_inj": {
         "out": 1,
-        "q": 1,
+        "q": 0,
         "q_star": 0,
         "total_out": 1,
         "impact": 0.0,
         "list": [
-          "Egor Demin(Day-To-Day)",
           "Nolan Traore(Out)"
         ]
       },
       "away_inj": {
         "out": 3,
-        "q": 1,
+        "q": 2,
         "q_star": 0,
         "total_out": 3,
         "impact": 0.0,
         "list": [
+          "Tre Johnson(Day-To-Day)",
           "Anthony Davis(Day-To-Day)",
           "Tristan Vukcevic(Out)",
           "Justin Champagnie(Out)",
@@ -527,28 +531,29 @@
         "total": 228.0
       },
       "home_inj": {
-        "out": 2,
+        "out": 3,
         "q": 2,
         "q_star": 0,
-        "total_out": 2,
+        "total_out": 3,
         "impact": 5.0,
         "list": [
           "Jamison Battle(Day-To-Day)",
-          "Scottie Barnes(Day-To-Day)",
           "Jakob Poeltl(Day-To-Day)",
+          "Jamal Shead(Day-To-Day)",
+          "Scottie Barnes(Out)",
           "Kawhi Leonard*(Out)",
           "Kevin McCullar Jr.(Day-To-Day)",
           "Trayce Jackson-Davis*(Out)"
         ]
       },
       "away_inj": {
-        "out": 0,
-        "q": 1,
+        "out": 1,
+        "q": 0,
         "q_star": 0,
-        "total_out": 0,
+        "total_out": 1,
         "impact": 0.0,
         "list": [
-          "Steven Adams(Day-To-Day)"
+          "Steven Adams(Out)"
         ]
       },
       "b2b_home": 0,
@@ -827,13 +832,13 @@
         ]
       },
       "away_inj": {
-        "out": 1,
-        "q": 1,
+        "out": 2,
+        "q": 0,
         "q_star": 0,
-        "total_out": 1,
+        "total_out": 2,
         "impact": 0.0,
         "list": [
-          "Keegan Murray(Day-To-Day)",
+          "Keegan Murray(Out)",
           "Ben Simmons(Out)"
         ]
       },
@@ -1017,9 +1022,10 @@
         "total_out": 2,
         "impact": 0.8,
         "list": [
-          "Bryce McGowens(Day-To-Day)",
           "Bennedict Mathurin(Out)",
           "Karlo Matkovic(Out)",
+          "Bryce McGowens(Day-To-Day)",
+          "Trendon Watford(Day-To-Day)",
           "AJ Johnson*(Day-To-Day)"
         ]
       },
@@ -1108,12 +1114,11 @@
       },
       "home_inj": {
         "out": 0,
-        "q": 2,
+        "q": 1,
         "q_star": 0,
         "total_out": 0,
         "impact": 0.0,
         "list": [
-          "Baylor Scheierman(Day-To-Day)",
           "Neemias Queta(Day-To-Day)"
         ]
       },
