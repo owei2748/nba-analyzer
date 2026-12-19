@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-19 11:44",
+  "updated": "2026-12-19 17:50",
   "games": [
     {
       "id": "401910145",
@@ -46,14 +46,13 @@
         "total": 224.1
       },
       "home_inj": {
-        "out": 2,
+        "out": 1,
         "q": 1,
         "q_star": 0,
-        "total_out": 2,
+        "total_out": 1,
         "impact": 0.0,
         "list": [
           "Brandon Miller(Day-To-Day)",
-          "Coby White(Out)",
           "Kon Knueppel(Out)"
         ]
       },
@@ -77,13 +76,13 @@
       "rest_away": 1,
       "four_in_three_home": 0,
       "four_in_three_away": 0,
-      "prob": 0.5682,
-      "pred_margin": 2.1,
-      "pred_total": 215.8,
-      "ou_line": null,
-      "diff": null,
-      "spread_line": null,
-      "spread_diff": null,
+      "prob": 0.3939,
+      "pred_margin": -2.8,
+      "pred_total": 213.0,
+      "ou_line": 212.5,
+      "diff": 0.5,
+      "spread_line": 4.5,
+      "spread_diff": 1.7,
       "home_dec": null,
       "away_dec": null,
       "home_imp": null,
@@ -159,12 +158,12 @@
       },
       "away_inj": {
         "out": 3,
-        "q": 0,
+        "q": 1,
         "q_star": 0,
-        "total_out": 6,
+        "total_out": 5,
         "impact": 3.0,
         "list": [
-          "Wendell Carter Jr.(Out)",
+          "Wendell Carter Jr.(Day-To-Day)",
           "Noah Penda(Out)",
           "Jonathan Isaac(Out)",
           "Paolo Banchero*(Out)",
@@ -180,9 +179,9 @@
       "four_in_three_away": 0,
       "prob": 0.6706,
       "pred_margin": 4.6,
-      "pred_total": 217.6,
-      "ou_line": 219.5,
-      "diff": -1.9,
+      "pred_total": 217.0,
+      "ou_line": 218.5,
+      "diff": -1.5,
       "spread_line": -4.5,
       "spread_diff": 0.1,
       "home_dec": null,
@@ -259,13 +258,13 @@
         ]
       },
       "away_inj": {
-        "out": 2,
-        "q": 0,
+        "out": 1,
+        "q": 1,
         "q_star": 0,
-        "total_out": 2,
+        "total_out": 1,
         "impact": 0.0,
         "list": [
-          "Noa Essengue(Out)",
+          "Noa Essengue(Day-To-Day)",
           "Caleb Wilson(Out)"
         ]
       },
@@ -277,9 +276,9 @@
       "four_in_three_away": 0,
       "prob": 0.7511,
       "pred_margin": 7.2,
-      "pred_total": 226.7,
-      "ou_line": 227.5,
-      "diff": -0.8,
+      "pred_total": 227.4,
+      "ou_line": 228.5,
+      "diff": -1.1,
       "spread_line": -6.5,
       "spread_diff": 0.7,
       "home_dec": null,
@@ -341,17 +340,16 @@
         "total": 229.9
       },
       "home_inj": {
-        "out": 2,
+        "out": 1,
         "q": 2,
         "q_star": 1,
-        "total_out": 2,
+        "total_out": 1,
         "impact": 0.8,
         "list": [
           "Derrick Jones Jr.(Day-To-Day)",
           "Rui Hachimura*(Day-To-Day)",
           "Trevon Brazile(Out)",
-          "Kris Dunn(Day-To-Day)",
-          "Spencer Jones(Out)"
+          "Kris Dunn(Day-To-Day)"
         ]
       },
       "away_inj": {
@@ -371,13 +369,13 @@
       "rest_away": 0,
       "four_in_three_home": 0,
       "four_in_three_away": 0,
-      "prob": 0.4194,
-      "pred_margin": -2.4,
-      "pred_total": 227.4,
-      "ou_line": null,
-      "diff": null,
-      "spread_line": null,
-      "spread_diff": null,
+      "prob": 0.7043,
+      "pred_margin": 5.6,
+      "pred_total": 229.6,
+      "ou_line": 231.5,
+      "diff": -1.9,
+      "spread_line": -4.5,
+      "spread_diff": 1.1,
       "home_dec": null,
       "away_dec": null,
       "home_imp": null,
@@ -402,9 +400,9 @@
       "home": "獨行俠",
       "prob": 0.7511,
       "pred_margin": 7.2,
-      "pred_total": 226.7,
-      "ou_line": 227.5,
-      "ou_diff": -0.8,
+      "pred_total": 227.4,
+      "ou_line": 228.5,
+      "ou_diff": -1.1,
       "spread_line": -6.5,
       "spread_diff": 0.7,
       "home_dec": null,
