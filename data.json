@@ -1,299 +1,6 @@
 {
-  "updated": "2026-12-21 03:00",
+  "updated": "2026-12-21 07:02",
   "games": [
-    {
-      "id": "401910149",
-      "date": "12/21 04:00",
-      "ts": "202612210400",
-      "tw_date": "12/21",
-      "day_tag": "今日",
-      "away": "巫師",
-      "home": "籃網",
-      "home_stat": {
-        "n": 10,
-        "w": 5,
-        "l": 5,
-        "pf": 110.5,
-        "pa": 111.3,
-        "net": -1.1,
-        "total": 221.8
-      },
-      "away_stat": {
-        "n": 10,
-        "w": 3,
-        "l": 7,
-        "pf": 106.7,
-        "pa": 115.8,
-        "net": -6.5,
-        "total": 222.5
-      },
-      "home_season": {
-        "n": 27,
-        "w": 9,
-        "l": 18,
-        "pf": 110.7,
-        "pa": 116.1,
-        "net": -3.8,
-        "total": 226.7
-      },
-      "away_season": {
-        "n": 28,
-        "w": 10,
-        "l": 18,
-        "pf": 109.0,
-        "pa": 115.5,
-        "net": -4.4,
-        "total": 224.6
-      },
-      "home_inj": {
-        "out": 1,
-        "q": 0,
-        "q_star": 0,
-        "total_out": 1,
-        "impact": 0.0,
-        "list": [
-          "Nolan Traore(Out)"
-        ]
-      },
-      "away_inj": {
-        "out": 3,
-        "q": 2,
-        "q_star": 0,
-        "total_out": 3,
-        "impact": 0.0,
-        "list": [
-          "Tre Johnson(Day-To-Day)",
-          "Anthony Davis(Day-To-Day)",
-          "Tristan Vukcevic(Out)",
-          "Justin Champagnie(Out)",
-          "Jamir Watkins(Out)"
-        ]
-      },
-      "b2b_home": 0,
-      "b2b_away": 0,
-      "rest_home": 1,
-      "rest_away": 1,
-      "four_in_three_home": 0,
-      "four_in_three_away": 0,
-      "prob": 0.63,
-      "pred_margin": 3.5,
-      "pred_total": 222.7,
-      "ou_line": 222.5,
-      "diff": 0.2,
-      "spread_line": -2.5,
-      "spread_diff": 1.0,
-      "home_dec": null,
-      "away_dec": null,
-      "home_imp": null,
-      "away_imp": null,
-      "win_pick": "觀望",
-      "ou_pick": "觀望",
-      "spread_pick": "觀望",
-      "spread_text": "",
-      "ml_pick": "觀望",
-      "ml_edge": null,
-      "gtg_risk": false,
-      "anomaly": false,
-      "score": 0.0
-    },
-    {
-      "id": "401910150",
-      "date": "12/21 04:30",
-      "ts": "202612210430",
-      "tw_date": "12/21",
-      "day_tag": "今日",
-      "away": "火箭",
-      "home": "暴龍",
-      "home_stat": {
-        "n": 10,
-        "w": 5,
-        "l": 5,
-        "pf": 112.9,
-        "pa": 111.8,
-        "net": 0.2,
-        "total": 224.7
-      },
-      "away_stat": {
-        "n": 10,
-        "w": 8,
-        "l": 2,
-        "pf": 119.1,
-        "pa": 108.2,
-        "net": 7.4,
-        "total": 227.3
-      },
-      "home_season": {
-        "n": 27,
-        "w": 11,
-        "l": 16,
-        "pf": 112.0,
-        "pa": 111.7,
-        "net": -1.1,
-        "total": 223.7
-      },
-      "away_season": {
-        "n": 28,
-        "w": 21,
-        "l": 7,
-        "pf": 118.5,
-        "pa": 109.5,
-        "net": 6.4,
-        "total": 228.0
-      },
-      "home_inj": {
-        "out": 3,
-        "q": 2,
-        "q_star": 0,
-        "total_out": 3,
-        "impact": 5.0,
-        "list": [
-          "Jamison Battle(Day-To-Day)",
-          "Jakob Poeltl(Day-To-Day)",
-          "Jamal Shead(Day-To-Day)",
-          "Scottie Barnes(Out)",
-          "Kawhi Leonard*(Out)",
-          "Kevin McCullar Jr.(Day-To-Day)",
-          "Trayce Jackson-Davis*(Out)"
-        ]
-      },
-      "away_inj": {
-        "out": 1,
-        "q": 0,
-        "q_star": 0,
-        "total_out": 1,
-        "impact": 0.0,
-        "list": [
-          "Steven Adams(Out)"
-        ]
-      },
-      "b2b_home": 0,
-      "b2b_away": 0,
-      "rest_home": 1,
-      "rest_away": 1,
-      "four_in_three_home": 0,
-      "four_in_three_away": 0,
-      "prob": 0.1567,
-      "pred_margin": -10.9,
-      "pred_total": 223.4,
-      "ou_line": 223.5,
-      "diff": -0.1,
-      "spread_line": 9.5,
-      "spread_diff": -1.4,
-      "home_dec": null,
-      "away_dec": null,
-      "home_imp": null,
-      "away_imp": null,
-      "win_pick": "客",
-      "ou_pick": "觀望",
-      "spread_pick": "客",
-      "spread_text": "客 -9.5",
-      "ml_pick": "觀望",
-      "ml_edge": null,
-      "gtg_risk": false,
-      "anomaly": false,
-      "score": 3.36
-    },
-    {
-      "id": "401910151",
-      "date": "12/21 05:00",
-      "ts": "202612210500",
-      "tw_date": "12/21",
-      "day_tag": "今日",
-      "away": "太陽",
-      "home": "灰熊",
-      "home_stat": {
-        "n": 10,
-        "w": 5,
-        "l": 5,
-        "pf": 107.6,
-        "pa": 107.8,
-        "net": -0.5,
-        "total": 215.4
-      },
-      "away_stat": {
-        "n": 10,
-        "w": 4,
-        "l": 6,
-        "pf": 112.0,
-        "pa": 113.2,
-        "net": -1.1,
-        "total": 225.2
-      },
-      "home_season": {
-        "n": 29,
-        "w": 19,
-        "l": 10,
-        "pf": 115.8,
-        "pa": 109.7,
-        "net": 4.3,
-        "total": 225.4
-      },
-      "away_season": {
-        "n": 27,
-        "w": 13,
-        "l": 14,
-        "pf": 113.1,
-        "pa": 114.4,
-        "net": -0.3,
-        "total": 227.5
-      },
-      "home_inj": {
-        "out": 3,
-        "q": 1,
-        "q_star": 0,
-        "total_out": 6,
-        "impact": 3.0,
-        "list": [
-          "Cameron Boozer(Out)",
-          "Karim Lopez(Out)",
-          "Quinten Post(Out)",
-          "Lawson Lovering(Day-To-Day)",
-          "Ty Jerome(Out)",
-          "GG Jackson*(Out)",
-          "Richie Saunders(Out)"
-        ]
-      },
-      "away_inj": {
-        "out": 3,
-        "q": 1,
-        "q_star": 0,
-        "total_out": 4,
-        "impact": 3.0,
-        "list": [
-          "Luke Kennard(Out)",
-          "Koa Peat(Out)",
-          "Collin Gillespie(Out)",
-          "Dillon Brooks(Day-To-Day)",
-          "Mark Williams*(Out)"
-        ]
-      },
-      "b2b_home": 0,
-      "b2b_away": 0,
-      "rest_home": 1,
-      "rest_away": 1,
-      "four_in_three_home": 0,
-      "four_in_three_away": 0,
-      "prob": 0.6733,
-      "pred_margin": 4.7,
-      "pred_total": 219.9,
-      "ou_line": 220.5,
-      "diff": -0.6,
-      "spread_line": -5.5,
-      "spread_diff": -0.8,
-      "home_dec": null,
-      "away_dec": null,
-      "home_imp": null,
-      "away_imp": null,
-      "win_pick": "觀望",
-      "ou_pick": "觀望",
-      "spread_pick": "觀望",
-      "spread_text": "",
-      "ml_pick": "觀望",
-      "ml_edge": null,
-      "gtg_risk": false,
-      "anomaly": false,
-      "score": 0.0
-    },
     {
       "id": "401910152",
       "date": "12/21 07:00",
@@ -365,12 +72,12 @@
       "rest_away": 1,
       "four_in_three_home": 0,
       "four_in_three_away": 0,
-      "prob": 0.7262,
-      "pred_margin": 6.3,
+      "prob": 0.7557,
+      "pred_margin": 7.3,
       "pred_total": 235.7,
       "ou_line": 237.5,
       "diff": -1.8,
-      "spread_line": -7.5,
+      "spread_line": -8.5,
       "spread_diff": -1.2,
       "home_dec": null,
       "away_dec": null,
@@ -431,12 +138,14 @@
         "total": 224.9
       },
       "home_inj": {
-        "out": 0,
+        "out": 1,
         "q": 0,
         "q_star": 0,
-        "total_out": 0,
+        "total_out": 1,
         "impact": 0.0,
-        "list": []
+        "list": [
+          "Andrew Wiggins(Out)"
+        ]
       },
       "away_inj": {
         "out": 2,
@@ -455,12 +164,12 @@
       "rest_away": 1,
       "four_in_three_home": 0,
       "four_in_three_away": 0,
-      "prob": 0.8919,
-      "pred_margin": 13.7,
-      "pred_total": 230.4,
-      "ou_line": 232.5,
-      "diff": -2.1,
-      "spread_line": -13.5,
+      "prob": 0.9,
+      "pred_margin": 14.7,
+      "pred_total": 231.1,
+      "ou_line": 233.5,
+      "diff": -2.4,
+      "spread_line": -14.5,
       "spread_diff": 0.2,
       "home_dec": null,
       "away_dec": null,
@@ -537,13 +246,13 @@
       },
       "away_inj": {
         "out": 3,
-        "q": 1,
+        "q": 0,
         "q_star": 0,
-        "total_out": 6,
+        "total_out": 7,
         "impact": 5.0,
         "list": [
+          "Jaylin Williams(Out)",
           "Alex Caruso(Out)",
-          "Jaylin Williams(Day-To-Day)",
           "Ajay Mitchell(Out)",
           "Jalen Williams(Out)",
           "Thomas Sorber*(Out)",
@@ -557,12 +266,12 @@
       "rest_away": 1,
       "four_in_three_home": 0,
       "four_in_three_away": 0,
-      "prob": 0.4335,
-      "pred_margin": -1.7,
-      "pred_total": 224.8,
-      "ou_line": 228.5,
-      "diff": -3.7,
-      "spread_line": 1.5,
+      "prob": 0.5483,
+      "pred_margin": 1.3,
+      "pred_total": 225.4,
+      "ou_line": 229.5,
+      "diff": -4.1,
+      "spread_line": -1.5,
       "spread_diff": -0.2,
       "home_dec": null,
       "away_dec": null,
@@ -576,7 +285,7 @@
       "ml_edge": null,
       "gtg_risk": false,
       "anomaly": false,
-      "score": 2.12
+      "score": 2.21
     },
     {
       "id": "401910155",
@@ -623,16 +332,15 @@
         "total": 223.1
       },
       "home_inj": {
-        "out": 2,
-        "q": 2,
+        "out": 3,
+        "q": 1,
         "q_star": 1,
-        "total_out": 2,
+        "total_out": 3,
         "impact": 0.8,
         "list": [
+          "Trendon Watford(Out)",
           "Bennedict Mathurin(Out)",
           "Karlo Matkovic(Out)",
-          "Bryce McGowens(Day-To-Day)",
-          "Trendon Watford(Day-To-Day)",
           "AJ Johnson*(Day-To-Day)"
         ]
       },
@@ -835,8 +543,8 @@
         "total_out": 4,
         "impact": 5.0,
         "list": [
-          "Draymond Green*(Out)",
           "Gui Santos(Day-To-Day)",
+          "Draymond Green*(Out)",
           "De'Anthony Melton(Day-To-Day)",
           "Stephen Curry*(Day-To-Day)",
           "Moses Moody*(Out)",
@@ -923,8 +631,8 @@
         "impact": 5.0,
         "list": [
           "Yanic Konan Niederhauser(Out)",
-          "Isaiah Jackson(Day-To-Day)",
           "Brandon Ingram*(Day-To-Day)",
+          "Isaiah Jackson(Day-To-Day)",
           "Aaron Gordon*(Out)",
           "Bradley Beal*(Out)",
           "Jordan Miller(Out)"
@@ -950,12 +658,12 @@
       "rest_away": 2,
       "four_in_three_home": 0,
       "four_in_three_away": 0,
-      "prob": 0.2398,
-      "pred_margin": -7.5,
-      "pred_total": 222.1,
-      "ou_line": 223.5,
-      "diff": -1.4,
-      "spread_line": 5.5,
+      "prob": 0.2689,
+      "pred_margin": -6.5,
+      "pred_total": 223.4,
+      "ou_line": 225.5,
+      "diff": -2.1,
+      "spread_line": 4.5,
       "spread_diff": -2.0,
       "home_dec": null,
       "away_dec": null,
@@ -1026,15 +734,15 @@
         ]
       },
       "away_inj": {
-        "out": 1,
+        "out": 2,
         "q": 2,
         "q_star": 0,
-        "total_out": 1,
+        "total_out": 2,
         "impact": 0.0,
         "list": [
+          "Rayan Rupert(Day-To-Day)",
+          "Joel Embiid(Out)",
           "Dominick Barlow(Day-To-Day)",
-          "Joel Embiid(Day-To-Day)",
-          "Jabari Walker(Day-To-Day)",
           "Ariel Hukporti(Out)"
         ]
       },
@@ -1121,14 +829,15 @@
       },
       "away_inj": {
         "out": 3,
-        "q": 1,
+        "q": 0,
         "q_star": 0,
-        "total_out": 3,
+        "total_out": 5,
         "impact": 3.0,
         "list": [
-          "Landry Shamet(Day-To-Day)",
-          "Mohamed Diawara(Out)",
           "Miles McBride(Out)",
+          "Landry Shamet(Out)",
+          "Jalen Brunson(Out)",
+          "Mohamed Diawara(Out)",
           "Jordan Clarkson*(Out)"
         ]
       },
@@ -1205,12 +914,12 @@
       },
       "home_inj": {
         "out": 3,
-        "q": 1,
+        "q": 0,
         "q_star": 0,
-        "total_out": 5,
+        "total_out": 6,
         "impact": 3.0,
         "list": [
-          "Goga Bitadze(Day-To-Day)",
+          "Goga Bitadze(Out)",
           "Noah Penda(Out)",
           "Jonathan Isaac(Out)",
           "Paolo Banchero*(Out)",
@@ -1266,12 +975,12 @@
       "home": "籃網",
       "home_stat": {
         "n": 10,
-        "w": 5,
-        "l": 5,
-        "pf": 110.5,
-        "pa": 111.3,
-        "net": -1.1,
-        "total": 221.8
+        "w": 6,
+        "l": 4,
+        "pf": 111.0,
+        "pa": 109.1,
+        "net": 0.7,
+        "total": 220.1
       },
       "away_stat": {
         "n": 10,
@@ -1283,13 +992,13 @@
         "total": 219.0
       },
       "home_season": {
-        "n": 27,
-        "w": 9,
+        "n": 28,
+        "w": 10,
         "l": 18,
-        "pf": 110.7,
-        "pa": 116.1,
-        "net": -3.8,
-        "total": 226.7
+        "pf": 110.5,
+        "pa": 115.6,
+        "net": -3.6,
+        "total": 226.0
       },
       "away_season": {
         "n": 28,
@@ -1322,15 +1031,15 @@
           "Shaedon Sharpe*(Out)"
         ]
       },
-      "b2b_home": 0,
+      "b2b_home": 1,
       "b2b_away": 0,
-      "rest_home": 2,
+      "rest_home": 0,
       "rest_away": 1,
       "four_in_three_home": 0,
       "four_in_three_away": 0,
-      "prob": 0.4907,
-      "pred_margin": -0.3,
-      "pred_total": 221.3,
+      "prob": 0.4833,
+      "pred_margin": -0.5,
+      "pred_total": 220.6,
       "ou_line": null,
       "diff": null,
       "spread_line": null,
@@ -1394,22 +1103,25 @@
         "total": 233.5
       },
       "home_inj": {
-        "out": 0,
-        "q": 0,
-        "q_star": 0,
-        "total_out": 0,
-        "impact": 0.0,
-        "list": []
-      },
-      "away_inj": {
         "out": 1,
-        "q": 2,
+        "q": 0,
         "q_star": 0,
         "total_out": 1,
         "impact": 0.0,
         "list": [
+          "Andrew Wiggins(Out)"
+        ]
+      },
+      "away_inj": {
+        "out": 2,
+        "q": 2,
+        "q_star": 0,
+        "total_out": 2,
+        "impact": 0.0,
+        "list": [
           "Noa Essengue(Day-To-Day)",
-          "Jalen Smith(Day-To-Day)",
+          "Nic Claxton(Day-To-Day)",
+          "Jalen Smith(Out)",
           "Caleb Wilson(Out)"
         ]
       },
@@ -1486,28 +1198,28 @@
       },
       "home_inj": {
         "out": 3,
-        "q": 0,
-        "q_star": 0,
-        "total_out": 4,
-        "impact": 3.0,
-        "list": [
-          "Donte DiVincenzo(Out)",
-          "Terrence Shannon Jr.(Out)",
-          "Joan Beringer(Out)",
-          "Anthony Edwards*(Out)"
-        ]
-      },
-      "away_inj": {
-        "out": 3,
         "q": 1,
         "q_star": 0,
         "total_out": 4,
         "impact": 3.0,
         "list": [
-          "Luke Kennard(Out)",
+          "Bones Hyland(Day-To-Day)",
+          "Anthony Edwards*(Out)",
+          "Donte DiVincenzo(Out)",
+          "Terrence Shannon Jr.(Out)",
+          "Joan Beringer(Out)"
+        ]
+      },
+      "away_inj": {
+        "out": 3,
+        "q": 0,
+        "q_star": 0,
+        "total_out": 4,
+        "impact": 3.0,
+        "list": [
+          "Dillon Brooks(Out)",
           "Koa Peat(Out)",
           "Collin Gillespie(Out)",
-          "Dillon Brooks(Day-To-Day)",
           "Mark Williams*(Out)"
         ]
       },
@@ -1583,16 +1295,15 @@
         "total": 225.4
       },
       "home_inj": {
-        "out": 2,
-        "q": 2,
+        "out": 3,
+        "q": 1,
         "q_star": 1,
-        "total_out": 2,
+        "total_out": 3,
         "impact": 0.8,
         "list": [
+          "Trendon Watford(Out)",
           "Bennedict Mathurin(Out)",
           "Karlo Matkovic(Out)",
-          "Bryce McGowens(Day-To-Day)",
-          "Trendon Watford(Day-To-Day)",
           "AJ Johnson*(Day-To-Day)"
         ]
       },
@@ -1886,8 +1597,8 @@
         "impact": 5.0,
         "list": [
           "Yanic Konan Niederhauser(Out)",
-          "Isaiah Jackson(Day-To-Day)",
           "Brandon Ingram*(Day-To-Day)",
+          "Isaiah Jackson(Day-To-Day)",
           "Aaron Gordon*(Out)",
           "Bradley Beal*(Out)",
           "Jordan Miller(Out)"
@@ -1934,9 +1645,9 @@
   "top_picks": [],
   "watch_picks": [],
   "backtest": {
-    "win_sig": 120,
-    "win_hit": 77,
-    "win_rate": 64.2,
+    "win_sig": 121,
+    "win_hit": 78,
+    "win_rate": 64.5,
     "ou_sig": 0,
     "ou_hit": 0,
     "ou_rate": null,
@@ -1954,14 +1665,46 @@
     "ou_sig": 7,
     "ou_hit": 3,
     "ou_rate": 42.9,
-    "spread_sig": 6,
+    "spread_sig": 7,
     "spread_hit": 5,
-    "spread_rate": 83.3,
+    "spread_rate": 71.4,
     "ml_sig": 0,
     "ml_hit": 0,
     "ml_rate": null
   },
   "live_records": [
+    {
+      "id": "401910149",
+      "tw_date": "2026-12-21",
+      "date": "12/21 04:00",
+      "ts": "202612210400",
+      "away": "巫師",
+      "home": "籃網",
+      "prob": 0.6755,
+      "win_pick": "觀望",
+      "pred_margin": 5.5,
+      "spread_line": -3.5,
+      "spread_pick": "主",
+      "spread_diff": 1.0,
+      "pred_total": 223.2,
+      "ou_line": 223.5,
+      "diff": -0.1,
+      "ou_pick": "觀望",
+      "ml_pick": "觀望",
+      "home_dec": null,
+      "away_dec": null,
+      "score": 0.0,
+      "completed": true,
+      "win_hit": null,
+      "ou_hit": null,
+      "spread_hit": false,
+      "ml_hit": null,
+      "hs": 105.0,
+      "as": 102.0,
+      "actual_winner": "主",
+      "actual_total": 207.0,
+      "actual_margin_home": 3.0
+    },
     {
       "id": "401910148",
       "tw_date": "2026-12-20",
@@ -2881,6 +2624,31 @@
     }
   ],
   "backtest_details": [
+    {
+      "date": "12/21 04:00",
+      "ts": "202612210400",
+      "away": "巫師",
+      "home": "籃網",
+      "prob": 0.6755,
+      "win_pick": "主",
+      "win_hit": true,
+      "actual_winner": "主",
+      "hs": 105.0,
+      "as": 102.0,
+      "pred_margin": 5.5,
+      "spread_line": null,
+      "spread_pick": "觀望",
+      "spread_diff": null,
+      "spread_hit": null,
+      "pred_total": 223.2,
+      "ou_line": null,
+      "diff": null,
+      "ou_pick": "觀望",
+      "actual_total": 207.0,
+      "ou_hit": null,
+      "ml_pick": "觀望",
+      "ml_hit": null
+    },
     {
       "date": "12/20 10:00",
       "ts": "202612201000",
@@ -5352,31 +5120,6 @@
       "diff": null,
       "ou_pick": "觀望",
       "actual_total": 246.0,
-      "ou_hit": null,
-      "ml_pick": "觀望",
-      "ml_hit": null
-    },
-    {
-      "date": "12/03 09:00",
-      "ts": "202612030900",
-      "away": "暴龍",
-      "home": "馬刺",
-      "prob": 0.787,
-      "win_pick": "主",
-      "win_hit": true,
-      "actual_winner": "主",
-      "hs": 120.0,
-      "as": 109.0,
-      "pred_margin": 9.8,
-      "spread_line": null,
-      "spread_pick": "觀望",
-      "spread_diff": null,
-      "spread_hit": null,
-      "pred_total": 220.2,
-      "ou_line": null,
-      "diff": null,
-      "ou_pick": "觀望",
-      "actual_total": 229.0,
       "ou_hit": null,
       "ml_pick": "觀望",
       "ml_hit": null
