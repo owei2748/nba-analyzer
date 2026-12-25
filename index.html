@@ -67,7 +67,7 @@ summary{cursor:pointer;font-size:12px;font-weight:700;color:var(--blue)}
 .tw-box{margin-top:8px;background:#f0f9ff;border:1px solid #bae6fd;border-radius:10px;padding:8px 10px}
 .tw-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:6px}
 .tw-grid label{font-size:11px;color:#0f172a;display:flex;flex-direction:column;gap:2px}
-.tw-grid input{width:100%;padding:6px 8px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px}
+.tw-grid input{width:100%;padding:6px 8px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;background:#fff}
 .tw-actions{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
 .small-btn{border:0;background:#0ea5e9;color:#fff;font-weight:700;font-size:12px;padding:6px 10px;border-radius:8px;cursor:pointer}
 .small-btn.clear{background:#94a3b8}
@@ -293,11 +293,6 @@ function hasDirection(g){
   return g.eff_spread_pick !== '觀望' || g.eff_ou_pick !== '觀望' || g.eff_ml_pick !== '觀望';
 }
 
-function isPositiveEV(g){
-  if(!g.eff_manual) return true; // 未填台彩 = 基礎模式
-  return (g.spread_ev_ok === true) || (g.ou_ev_ok === true) || (g.ml_ev_ok === true);
-}
-
 function starInfo(conf, anomaly){
   let stars = 1;
   if(conf >= 2.5) stars = 5;
@@ -338,48 +333,63 @@ function twInputBox(g){
   const key = gameKey(g);
   const ov = overrides[key] || {};
   const val = x => x===undefined||x===null ? '' : x;
-  return `<details class="tw-box" data-id="tw_${key}" ${openIds.has('tw_'+key)?'open':''} onToggle="toggleOpen('tw_${key}', this.open)">
-    <summary>輸入台灣運彩完整盤口（本機記憶，可匯出）</summary>
+  return `<details class="tw-box" data-key="${key}" ${openIds.has('tw_'+key)?'open':''} onToggle="toggleOpen('tw_${key}', this.open)">
+    <summary>輸入台灣運彩完整盤口（本機記憶，即時保存）</summary>
     <div class="tw-grid">
-      <label>台灣主隊讓分<input id="sp_${key}" inputmode="decimal" value="${val(ov.spread)}" placeholder="${g.spread_line??''}"></label>
-      <label>台灣總分線<input id="ou_${key}" inputmode="decimal" value="${val(ov.ou)}" placeholder="${g.ou_line??''}"></label>
-      <label>讓分主賠<input id="sph_${key}" inputmode="decimal" value="${val(ov.spread_home_odds)}" placeholder="例 1.75"></label>
-      <label>讓分客賠<input id="spa_${key}" inputmode="decimal" value="${val(ov.spread_away_odds)}" placeholder="例 1.75"></label>
-      <label>大分賠率<input id="ovr_${key}" inputmode="decimal" value="${val(ov.over_odds)}" placeholder="例 1.80"></label>
-      <label>小分賠率<input id="und_${key}" inputmode="decimal" value="${val(ov.under_odds)}" placeholder="例 1.70"></label>
-      <label>不讓分主賠<input id="hd_${key}" inputmode="decimal" value="${val(ov.home_dec)}" placeholder="${g.home_dec??''}"></label>
-      <label>不讓分客賠<input id="ad_${key}" inputmode="decimal" value="${val(ov.away_dec)}" placeholder="${g.away_dec??''}"></label>
+      <label>台灣主隊讓分<input data-field="spread" inputmode="decimal" value="${val(ov.spread)}" oninput="quickSaveTW(this)" placeholder="${g.spread_line??''}"></label>
+      <label>台灣總分線<input data-field="ou" inputmode="decimal" value="${val(ov.ou)}" oninput="quickSaveTW(this)" placeholder="${g.ou_line??''}"></label>
+      <label>讓分主賠<input data-field="spread_home_odds" inputmode="decimal" value="${val(ov.spread_home_odds)}" oninput="quickSaveTW(this)" placeholder="例 1.75"></label>
+      <label>讓分客賠<input data-field="spread_away_odds" inputmode="decimal" value="${val(ov.spread_away_odds)}" oninput="quickSaveTW(this)" placeholder="例 1.75"></label>
+      <label>大分賠率<input data-field="over_odds" inputmode="decimal" value="${val(ov.over_odds)}" oninput="quickSaveTW(this)" placeholder="例 1.80"></label>
+      <label>小分賠率<input data-field="under_odds" inputmode="decimal" value="${val(ov.under_odds)}" oninput="quickSaveTW(this)" placeholder="例 1.70"></label>
+      <label>不讓分主賠<input data-field="home_dec" inputmode="decimal" value="${val(ov.home_dec)}" oninput="quickSaveTW(this)" placeholder="${g.home_dec??''}"></label>
+      <label>不讓分客賠<input data-field="away_dec" inputmode="decimal" value="${val(ov.away_dec)}" oninput="quickSaveTW(this)" placeholder="${g.away_dec??''}"></label>
     </div>
     <div class="tw-actions">
-      <button class="small-btn" onclick="applyTW('${key}')">套用此場</button>
-      <button class="small-btn clear" onclick="clearTW('${key}')">清除此場</button>
+      <button type="button" class="small-btn" onclick="applyTWBox(this)">套用此場重算</button>
+      <button type="button" class="small-btn clear" onclick="clearTWBox(this)">清除此場</button>
     </div>
   </details>`;
 }
 
 window.toggleOpen = function(key, isOpen){ if(isOpen) openIds.add(key); else openIds.delete(key); };
 
-function collectTW(key){
+function collectTWFromBox(box){
   const obj = {};
-  const map = {
-    spread: 'sp_', ou: 'ou_', spread_home_odds: 'sph_', spread_away_odds: 'spa_',
-    over_odds: 'ovr_', under_odds: 'und_', home_dec: 'hd_', away_dec: 'ad_'
-  };
-  for(const k in map){
-    const el = document.getElementById(map[k]+key);
-    if(el && el.value.trim() !== '') obj[k] = el.value.trim();
-  }
+  if(!box) return obj;
+  box.querySelectorAll('input[data-field]').forEach(el => {
+    const v = el.value.trim();
+    if(v !== '') obj[el.dataset.field] = v;
+  });
   return obj;
 }
 
-window.applyTW = function(key){
-  overrides[key] = collectTW(key);
+window.quickSaveTW = function(el){
+  const box = el.closest('.tw-box');
+  if(!box) return;
+  const key = box.dataset.key;
+  const obj = collectTWFromBox(box);
+  if(Object.keys(obj).length) overrides[key] = obj;
+  else delete overrides[key];
+  saveOverrides();
+};
+
+window.applyTWBox = function(btn){
+  const box = btn.closest('.tw-box');
+  if(!box) return;
+  const key = box.dataset.key;
+  const obj = collectTWFromBox(box);
+  if(Object.keys(obj).length) overrides[key] = obj;
+  else delete overrides[key];
   saveOverrides();
   openIds.add('tw_'+key);
   renderAll();
 };
 
-window.clearTW = function(key){
+window.clearTWBox = function(btn){
+  const box = btn.closest('.tw-box');
+  if(!box) return;
+  const key = box.dataset.key;
   delete overrides[key];
   saveOverrides();
   openIds.delete('tw_'+key);
@@ -392,11 +402,15 @@ window.expandAllTW = function(){
 };
 
 window.applyAllTW = function(){
-  (DATA?.games || []).forEach(g => {
-    const key = gameKey(g);
-    const o = collectTW(key);
-    if(Object.keys(o).length) overrides[key] = o;
+  const merged = {};
+  document.querySelectorAll('.tw-box').forEach(box => {
+    const key = box.dataset.key;
+    const obj = collectTWFromBox(box);
+    if(Object.keys(obj).length){
+      merged[key] = Object.assign({}, merged[key]||{}, obj);
+    }
   });
+  Object.keys(merged).forEach(k => { overrides[k] = merged[k]; });
   saveOverrides();
   renderAll();
 };
@@ -628,11 +642,11 @@ function renderAll(){
 
     if(g.eff_anomaly || g.gtg_risk){
       if(g.eff_anomaly) watchCands.push(best);
-      return; // 成疑直接不推荐，也不放候选，只留卡片在全部赛事显示
+      return;
     }
 
     const isSleep = t.getTime() >= sleepCutoff;
-    if(!isSleep) return; // 只对6小时后未开打的进精选/观察
+    if(!isSleep) return;
 
     if(best.evOk && best.confidence_score >= 1.8){
       normalCands.push(best);
