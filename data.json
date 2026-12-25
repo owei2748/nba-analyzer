@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25 12:30",
+  "updated": "2026-12-25 19:55",
   "games": [
     {
       "id": "401909097",
@@ -79,9 +79,9 @@
       "four_in_three_away": 0,
       "prob": 0.2763,
       "pred_margin": -6.3,
-      "pred_total": 213.9,
-      "ou_line": 213.5,
-      "diff": 0.4,
+      "pred_total": 213.2,
+      "ou_line": 212.5,
+      "diff": 0.7,
       "spread_line": 5.5,
       "spread_diff": -0.8,
       "home_dec": null,
@@ -461,9 +461,9 @@
       "four_in_three_away": 0,
       "prob": 0.2843,
       "pred_margin": -6.0,
-      "pred_total": 232.0,
-      "ou_line": 233.5,
-      "diff": -1.5,
+      "pred_total": 232.7,
+      "ou_line": 234.5,
+      "diff": -1.8,
       "spread_line": 4.5,
       "spread_diff": -1.5,
       "home_dec": null,
