@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25 07:53",
+  "updated": "2026-12-25 12:30",
   "games": [
     {
       "id": "401909097",
@@ -232,22 +232,23 @@
         "total": 222.6
       },
       "home_inj": {
-        "out": 0,
-        "q": 1,
+        "out": 1,
+        "q": 0,
         "q_star": 0,
-        "total_out": 0,
+        "total_out": 1,
         "impact": 0.0,
         "list": [
-          "Luka Doncic(Day-To-Day)"
+          "Luka Doncic(Out)"
         ]
       },
       "away_inj": {
         "out": 2,
-        "q": 1,
+        "q": 2,
         "q_star": 0,
         "total_out": 2,
         "impact": 0.0,
         "list": [
+          "Adem Bona(Day-To-Day)",
           "LeBron James(Day-To-Day)",
           "Joel Embiid(Out)",
           "Ariel Hukporti(Out)"
@@ -259,26 +260,26 @@
       "rest_away": 1,
       "four_in_three_home": 0,
       "four_in_three_away": 0,
-      "prob": 0.6651,
-      "pred_margin": 4.5,
-      "pred_total": 223.7,
-      "ou_line": 223.5,
-      "diff": 0.2,
-      "spread_line": -3.5,
+      "prob": 0.4792,
+      "pred_margin": -0.5,
+      "pred_total": 221.1,
+      "ou_line": 219.5,
+      "diff": 1.6,
+      "spread_line": 1.5,
       "spread_diff": 1.0,
       "home_dec": null,
       "away_dec": null,
       "home_imp": null,
       "away_imp": null,
-      "win_pick": "主",
+      "win_pick": "觀望",
       "ou_pick": "觀望",
-      "spread_pick": "主",
-      "spread_text": "主 -3.5",
+      "spread_pick": "觀望",
+      "spread_text": "",
       "ml_pick": "觀望",
       "ml_edge": null,
       "gtg_risk": false,
       "anomaly": false,
-      "score": 2.28
+      "score": 0.0
     },
     {
       "id": "401909100",
@@ -427,26 +428,29 @@
       },
       "home_inj": {
         "out": 3,
-        "q": 0,
-        "q_star": 0,
-        "total_out": 4,
+        "q": 1,
+        "q_star": 1,
+        "total_out": 5,
         "impact": 5.0,
         "list": [
           "De'Anthony Melton(Out)",
+          "Draymond Green(Out)",
+          "Stephen Curry*(Day-To-Day)",
           "Moses Moody*(Out)",
           "Jimmy Butler III*(Out)",
           "Kristaps Porzingis*(Out)"
         ]
       },
       "away_inj": {
-        "out": 2,
+        "out": 3,
         "q": 0,
         "q_star": 0,
-        "total_out": 2,
+        "total_out": 3,
         "impact": 0.0,
         "list": [
-          "DeMar DeRozan(Out)",
-          "Trevon Brazile(Out)"
+          "Spencer Jones(Out)",
+          "Trevon Brazile(Out)",
+          "DeMar DeRozan(Out)"
         ]
       },
       "b2b_home": 0,
@@ -455,74 +459,29 @@
       "rest_away": 1,
       "four_in_three_home": 0,
       "four_in_three_away": 0,
-      "prob": 0.3166,
-      "pred_margin": -5.0,
-      "pred_total": 234.0,
-      "ou_line": 236.5,
-      "diff": -2.5,
-      "spread_line": 3.5,
+      "prob": 0.2843,
+      "pred_margin": -6.0,
+      "pred_total": 232.0,
+      "ou_line": 233.5,
+      "diff": -1.5,
+      "spread_line": 4.5,
       "spread_diff": -1.5,
       "home_dec": null,
       "away_dec": null,
       "home_imp": null,
       "away_imp": null,
-      "win_pick": "客",
-      "ou_pick": "小",
-      "spread_pick": "客",
-      "spread_text": "客 -3.5",
+      "win_pick": "觀望",
+      "ou_pick": "觀望",
+      "spread_pick": "觀望",
+      "spread_text": "",
       "ml_pick": "觀望",
       "ml_edge": null,
-      "gtg_risk": false,
+      "gtg_risk": true,
       "anomaly": false,
-      "score": 2.38
+      "score": 0.0
     }
   ],
-  "top_picks": [
-    {
-      "id": "401909101",
-      "date": "12/26 11:30",
-      "ts": "202612261130",
-      "away": "金塊",
-      "home": "勇士",
-      "prob": 0.3166,
-      "pred_margin": -5.0,
-      "pred_total": 234.0,
-      "ou_line": 236.5,
-      "ou_diff": -2.5,
-      "spread_line": 3.5,
-      "spread_diff": -1.5,
-      "home_dec": null,
-      "away_dec": null,
-      "market": "強隊共振",
-      "pick": "客",
-      "line_text": "盤口 +3.5 / 賠率 -",
-      "edge": -1.5,
-      "confidence_score": 2.38,
-      "anomaly": false
-    },
-    {
-      "id": "401909099",
-      "date": "12/26 06:00",
-      "ts": "202612260600",
-      "away": "76人",
-      "home": "湖人",
-      "prob": 0.6651,
-      "pred_margin": 4.5,
-      "pred_total": 223.7,
-      "ou_line": 223.5,
-      "ou_diff": 0.2,
-      "spread_line": -3.5,
-      "spread_diff": 1.0,
-      "home_dec": null,
-      "away_dec": null,
-      "market": "強隊共振",
-      "pick": "主",
-      "line_text": "盤口 -3.5 / 賠率 -",
-      "edge": 1.0,
-      "confidence_score": 2.28,
-      "anomaly": false
-    }
-  ],
+  "top_picks": [],
   "watch_picks": [],
   "backtest": {
     "win_sig": 122,
