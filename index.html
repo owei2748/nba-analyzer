@@ -74,7 +74,7 @@ summary{cursor:pointer;font-size:12px;font-weight:700;color:var(--blue)}
 .small-btn.clear{background:#94a3b8}
 .banner-warn{background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.5;margin-bottom:10px}
 .banner-info{background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af;border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.5;margin-bottom:10px}
-.tw-eval{font-size:12px;color:#0f172a;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:6px 8px;margin-top:6px;line-height:1.5}
+.tw-eval{font-size:12px;color:#0f172a;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:6px 8px;margin-top:6px;line-height:1.6}
 .bulk-bar{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 12px}
 .conclusion{background:#fff;border-radius:16px;padding:14px;margin-bottom:14px;box-shadow:0 2px 8px rgba(17,24,39,.06);border:2px solid #93c5fd}
 .conclusion h2{font-size:16px;margin:0 0 8px}
@@ -145,6 +145,7 @@ function formatTWTime(str){
 function pct(v){ return (v===null||v===undefined||isNaN(v)) ? '-' : (Number(v)*100).toFixed(1)+'%'; }
 function fixed1(v){ return (v===null||v===undefined||isNaN(v)) ? '-' : Number(v).toFixed(1); }
 function signed1(v){ if(v===null||v===undefined||isNaN(v)) return '-'; return (Number(v)>0?'+':'')+Number(v).toFixed(1); }
+function evText(v){ if(v===null||v===undefined||isNaN(v)) return '-'; return (v>0?'+':'')+(v*100).toFixed(1)+'%'; }
 function pill(text, cls){ return `<span class="pill ${cls}">${text}</span>`; }
 function switchTab(tab){
   document.getElementById('viewToday').classList.toggle('hidden', tab !== 'today');
@@ -172,9 +173,8 @@ function evaluateGame(g){
   const hasTWSpread = spH !== null && spA !== null;
   const hasTWTotal = overOdds !== null && underOdds !== null;
 
-  // 讓分
   let spread_pick = '觀望', spread_diff = null, spread_text = '';
-  let spread_ev_home = null, spread_ev_away = null, spread_best_ev = null;
+  let spread_ev_home = null, spread_ev_away = null;
   if(spread !== null){
     const s = Number(spread);
     spread_diff = round1(g.pred_margin - (-s));
@@ -185,14 +185,10 @@ function evaluateGame(g){
       const p_home = sigmoid(spread_diff / 5.5);
       spread_ev_home = p_home * spH - 1;
       spread_ev_away = (1 - p_home) * spA - 1;
-      spread_best_ev = Math.max(spread_ev_home, spread_ev_away);
-      if(spread_diff >= 0.4) spread_best_ev = spread_ev_home;
-      else if(spread_diff <= -0.4) spread_best_ev = spread_ev_away;
     }
   }
 
-  // 大小分
-  let ou_pick = '觀望', ou_diff = null, over_ev = null, under_ev = null, ou_best_ev = null;
+  let ou_pick = '觀望', ou_diff = null, over_ev = null, under_ev = null;
   if(ou !== null){
     const o = Number(ou);
     ou_diff = round1(g.pred_total - o);
@@ -203,13 +199,9 @@ function evaluateGame(g){
       const p_over = sigmoid(ou_diff / 6.5);
       over_ev = p_over * overOdds - 1;
       under_ev = (1 - p_over) * underOdds - 1;
-      ou_best_ev = Math.max(over_ev, under_ev);
-      if(ou_diff >= 1.0) ou_best_ev = over_ev;
-      else if(ou_diff <= -1.0) ou_best_ev = under_ev;
     }
   }
 
-  // 獨贏參考
   let ml_pick = '觀望', ev_home = null, ev_away = null;
   if(hdec && adec && hdec > 1 && adec > 1){
     ev_home = g.prob * hdec - 1;
@@ -218,42 +210,62 @@ function evaluateGame(g){
   if(g.prob >= 0.54) ml_pick = '主';
   else if(g.prob <= 0.46) ml_pick = '客';
 
+  const posEvs = [];
+  const allEvs = [];
+
+  if(spread_ev_home !== null){
+    allEvs.push({ key:'spread_home', label:`讓分主 ${spread>0?'+':''}${spread}`, ev:spread_ev_home });
+    if(spread_ev_home >= 0.02) posEvs.push({ market:'讓分主', pick:'主', line:spread, ev:spread_ev_home, text:`讓分主 ${spread>0?'+':''}${spread}` });
+  }
+  if(spread_ev_away !== null){
+    allEvs.push({ key:'spread_away', label:`讓分客 ${(-spread)>0?'+':''}${-spread}`, ev:spread_ev_away });
+    if(spread_ev_away >= 0.02) posEvs.push({ market:'讓分客', pick:'客', line:-spread, ev:spread_ev_away, text:`讓分客 ${(-spread)>0?'+':''}${-spread}` });
+  }
+  if(over_ev !== null){
+    allEvs.push({ key:'over', label:`大分 ${ou}`, ev:over_ev });
+    if(over_ev >= 0.02) posEvs.push({ market:'大分', pick:'大', line:ou, ev:over_ev, text:`大分 ${ou}` });
+  }
+  if(under_ev !== null){
+    allEvs.push({ key:'under', label:`小分 ${ou}`, ev:under_ev });
+    if(under_ev >= 0.02) posEvs.push({ market:'小分', pick:'小', line:ou, ev:under_ev, text:`小分 ${ou}` });
+  }
+  if(ev_home !== null){
+    allEvs.push({ key:'ml_home', label:`獨贏主 ${hdec}`, ev:ev_home });
+    if(ev_home >= 0.02) posEvs.push({ market:'獨贏主', pick:'主', line:null, ev:ev_home, text:`獨贏主 ${hdec}` });
+  }
+  if(ev_away !== null){
+    allEvs.push({ key:'ml_away', label:`獨贏客 ${adec}`, ev:ev_away });
+    if(ev_away >= 0.02) posEvs.push({ market:'獨贏客', pick:'客', line:null, ev:ev_away, text:`獨贏客 ${adec}` });
+  }
+
+  posEvs.sort((a,b)=>b.ev-a.ev);
+  allEvs.sort((a,b)=>b.ev-a.ev);
+
+  const bestEv = allEvs.length ? allEvs[0] : null;
   const anomaly = (spread_diff !== null && Math.abs(spread_diff) > 6.0) ||
                   (ou_diff !== null && Math.abs(ou_diff) > 5.5);
 
-  // 選擇最佳推薦市場（只推讓分、大小分；獨贏只當參考）
-  let bestMarket = null;
-  let bestConf = 0;
+  let basePick = null;
   if(spread_pick !== '觀望' && spread_diff !== null){
-    const c = Math.abs(spread_diff) + Math.abs(Number(spread)||0)*0.05;
-    if(c > bestConf){ bestConf = c; bestMarket = { type:'spread', pick:spread_pick, text:spread_text, diff:spread_diff, ev:spread_best_ev }; }
-  }
-  if(ou_pick !== '觀望' && ou_diff !== null){
-    const c = Math.abs(ou_diff);
-    if(c > bestConf){ bestConf = c; bestMarket = { type:'ou', pick:ou_pick, text:`${ou_pick} ${ou}`, diff:ou_diff, ev:ou_best_ev }; }
+    basePick = { market:'讓分', pick:spread_pick, text:spread_text, diff:spread_diff };
+  } else if(ou_pick !== '觀望' && ou_diff !== null){
+    basePick = { market:'大小分', pick:ou_pick, text:`${ou_pick} ${ou}`, diff:ou_diff };
   }
 
   return {
     ...g,
     eff_spread: spread, eff_ou: ou, eff_home_dec: hdec, eff_away_dec: adec,
     eff_spread_pick: spread_pick, eff_spread_diff: spread_diff, eff_spread_text: spread_text,
-    eff_ou_pick: ou_pick, eff_ou_diff: ou_diff,
-    eff_ml_pick: ml_pick,
+    eff_ou_pick: ou_pick, eff_ou_diff: ou_diff, eff_ml_pick: ml_pick,
     spread_ev_home, spread_ev_away, over_ev, under_ev, ev_home, ev_away,
-    eff_manual: manualTW,
-    eff_anomaly: anomaly,
-    bestMarket,
-    bestConf
+    posEvs, allEvs, bestEv, basePick,
+    eff_manual: manualTW, eff_anomaly: anomaly
   };
 }
 
-function starText(conf){
-  let stars = 1;
-  if(conf >= 4.0) stars = 5;
-  else if(conf >= 2.5) stars = 4;
-  else if(conf >= 1.5) stars = 3;
-  else if(conf >= 0.8) stars = 2;
-  return '★'.repeat(stars) + '☆'.repeat(5-stars);
+function hasAnyPick(eg){
+  if(eg.posEvs.length) return true;
+  return eg.eff_spread_pick !== '觀望' || eg.eff_ou_pick !== '觀望';
 }
 
 function injSummary(inj){ return { out: inj?.out || 0, q: inj?.q || 0 }; }
@@ -317,8 +329,7 @@ function saveSnapshotByKey(key){
   const g = DATA.games.find(x => gameKey(x) === key);
   if(!g) return;
   const eg = evaluateGame(g);
-  const hasAny = eg.eff_spread_pick !== '觀望' || eg.eff_ou_pick !== '觀望' || eg.eff_manual;
-  if(!hasAny){ delete snapshots[key]; saveSnapshots(); return; }
+  if(!hasAnyPick(eg) && !eg.eff_manual){ delete snapshots[key]; saveSnapshots(); return; }
   snapshots[key] = {
     key, id: eg.id, ts: eg.ts, date: eg.date, away: eg.away, home: eg.home,
     manual: eg.eff_manual, prob: eg.prob, pred_margin: eg.pred_margin, pred_total: eg.pred_total,
@@ -406,14 +417,53 @@ window.importTW = function(){
   } catch(e){ alert('JSON 格式錯誤'); }
 };
 
-function twEvalText(g, market){
-  if(!g.eff_manual) return '';
-  if(!market) return '台彩盤口已填';
-  const ev = market.ev;
-  if(ev === null || ev === undefined) return '台彩賠率未填齊，只算方向';
-  const p = (ev*100).toFixed(1);
-  if(ev >= 0) return `台彩賠率有價值（期望值 +${p}%）`;
-  return `台彩抽水後期望值 ${p}%（偏低，只建議小注或觀察）`;
+function pickPills(g){
+  let html = '';
+  if(g.eff_spread_pick === '主') html += pill(`讓分：主 ${g.eff_spread_text.replace('主 ','')}`,'spread');
+  if(g.eff_spread_pick === '客') html += pill(`讓分：客 ${g.eff_spread_text.replace('客 ','')}`,'spread');
+  if(g.eff_ou_pick === '大') html += pill('大小：大','big');
+  if(g.eff_ou_pick === '小') html += pill('大小：小','small');
+  if(g.eff_ml_pick === '主') html += pill(`基礎：主 (${g.eff_home_dec||'-'})`,'home');
+  if(g.eff_ml_pick === '客') html += pill(`基礎：客 (${g.eff_away_dec||'-'})`,'away');
+
+  if(g.eff_manual){
+    html += pill('台彩手動','tw');
+
+    const evItems = [
+      { label: '讓分主', val: g.spread_ev_home },
+      { label: '讓分客', val: g.spread_ev_away },
+      { label: '大分', val: g.over_ev },
+      { label: '小分', val: g.under_ev },
+      { label: '獨贏主', val: g.ev_home },
+      { label: '獨贏客', val: g.ev_away }
+    ].filter(x => x.val !== null && x.val !== undefined);
+
+    const pos = evItems.filter(x => x.val >= 0.02).sort((a,b)=>b.val-a.val);
+    const neg = evItems.filter(x => x.val < 0.02);
+
+    if(pos.length){
+      pos.slice(0,2).forEach(x => {
+        html += pill(`${x.label} 正EV ${(x.val*100).toFixed(1)}%`, 'hit');
+      });
+    } else if(neg.length){
+      html += pill('台彩EV不足／僅觀察', 'evneg');
+    }
+
+    if(pos.length && neg.length){
+      html += pill('其餘市場EV不足', 'evneg');
+    }
+  } else {
+    html += pill('國際盤基礎','watch');
+  }
+
+  if(g.gtg_risk) html += pill('主力成疑 ⚠️ 剔除','warn');
+  if(!html) html = pill('觀望 / 盤口一致','watch');
+  return html;
+}
+
+function evBreakdown(g){
+  if(!g.allEvs || !g.allEvs.length) return '';
+  return g.allEvs.map(x => `${x.label} ${evText(x.ev)}`).join(' ｜ ');
 }
 
 function card(g, isTopPick){
@@ -426,27 +476,11 @@ function card(g, isTopPick){
     ? `讓分 ${Number(g.eff_spread)>0?'+':''}${g.eff_spread}${g.eff_manual?'（台彩）':''}`
     : '讓分 無';
 
-  let pills = '';
-  if(isTopPick && g.bestMarket){
-    const bm = g.bestMarket;
-    pills += pill(`🎯 推薦：${bm.text}`, 'pick');
-    pills += pill(starText(Math.abs(bm.diff) * (bm.type==='ou'?1:1.5)), 'watch');
-  } else if(g.eff_spread_pick !== '觀望' || g.eff_ou_pick !== '觀望'){
-    if(g.eff_spread_pick !== '觀望') pills += pill(`讓分方向：${g.eff_spread_pick}`, 'spread');
-    if(g.eff_ou_pick !== '觀望') pills += pill(`大小方向：${g.eff_ou_pick}`, g.eff_ou_pick==='大'?'big':'small');
-  } else {
-    pills += pill('觀望 / 盤口一致', 'watch');
-  }
-  if(g.eff_ml_pick !== '觀望') pills += pill(`獨贏參考：${g.eff_ml_pick}`, g.eff_ml_pick==='主'?'home':'away');
-  if(g.eff_manual) pills += pill('台彩手動', 'tw');
-  if(g.gtg_risk) pills += pill('主力成疑 ⚠️ 不推', 'warn');
-  if(g.eff_anomaly) pills += pill('差值異常 ⚠️', 'warn');
-
   const warnBanner = g.eff_anomaly
     ? `<div class="banner-warn">⚠️ 模型與盤口差距過大，可能資料異常，請手動確認傷停／盤口。</div>`
     : (g.gtg_risk ? `<div class="banner-warn">⚠️ 有主力成疑，依紀律不推薦。</div>` : '');
 
-  const evalTxt = twEvalText(g, g.bestMarket);
+  const eb = evBreakdown(g);
 
   return `<div class="card ${isTopPick?'picked':''} ${g.gtg_risk||g.eff_anomaly?'warn-card':''}">
     ${warnBanner}
@@ -454,13 +488,13 @@ function card(g, isTopPick){
       <div class="matchup">${g.away} @ ${g.home}</div>
       <div class="time">${g.date}</div>
     </div>
-    <div class="picks">${pills}</div>
+    <div class="picks">${pickPills(g)}</div>
     <div class="metrics">
       <div class="metric"><div class="label">主勝率(參考)</div><div class="val">${pct(g.prob)}</div></div>
       <div class="metric"><div class="label">預測分差(主-客)</div><div class="val">${signed1(g.pred_margin)}</div></div>
       <div class="metric"><div class="label">預測總分 / 盤口</div><div class="val">${fixed1(g.pred_total)} / ${g.eff_ou??'-'}</div></div>
     </div>
-    ${evalTxt ? `<div class="tw-eval">${evalTxt}</div>` : ''}
+    ${eb ? `<div class="tw-eval"><b>各項台彩 EV：</b>${eb}</div>` : ''}
     <div class="teams" style="margin-top:8px">
       <div class="team-box">
         <div class="name">${g.away}（客）</div>
@@ -487,7 +521,6 @@ function card(g, isTopPick){
   </div>`;
 }
 
-// 修正獨贏結算
 function judgeMarket(pick, line, res){
   if(!pick || pick === '觀望') return null;
   if(!res || res.hs === undefined || res.hs === null) return null;
@@ -566,7 +599,7 @@ function renderLocalSnapshots(data){
 
   const list = Object.values(snapshots).sort((a,b)=>(b.ts||'').localeCompare(a.ts||''));
   if(!list.length){
-    box.innerHTML = `<div class="sec">📱 本機台彩決策記錄</div><div class="empty">尚無本機台彩快照。填台彩盤口後按「套用此場重算」才會開始記錄。</div>`;
+    box.innerHTML = `<div class="sec">📱 本機台彩決策記錄</div><div class="empty">尚無本機台彩快照。填台彩盤口後按「套用此場重算」才會記錄。</div>`;
     return;
   }
 
@@ -614,44 +647,53 @@ function renderAll(){
     `近30天透明回測：基礎獨贏 ${bt.win_sig||0} 場（${bt.win_rate??'-'}%）｜` +
     `讓分 ${bt.spread_sig?`${bt.spread_sig}場（${bt.spread_rate}%）`:'歷史無盤口'}｜` +
     `大小 ${bt.ou_sig?`${bt.ou_sig}場（${bt.ou_rate}%）`:'歷史無盤口'}<br>` +
-    `<span style="color:#b45309">台彩抽水約15%，長期期望值多為負；只有出現上方推薦才下注，其他建議空手。</span>`;
+    `<span style="color:#b45309">正EV 會直接寫出是哪個市場（例如：讓分主 正EV +2.3%）；沒填台彩賠率時只顯示國際盤基礎方向。</span>`;
 
   const evaluated = (data.games || []).map(evaluateGame);
 
-  // 找出真正推薦：6小時後、無成疑、無異常、有讓分或大小方向
   const sleepCutoff = now + 6*3600*1000;
-  const candidates = evaluated.filter(g => {
+  const usable = evaluated.filter(g => {
     const t = parseTS(g.ts);
     if(!t || t.getTime() < sleepCutoff) return false;
     if(g.gtg_risk || g.eff_anomaly) return false;
-    return !!g.bestMarket;
-  }).sort((a,b)=>b.bestConf-a.bestConf);
+    return hasAnyPick(g);
+  });
 
-  const topPicks = [];
+  usable.sort((a,b) => {
+    const aPos = a.posEvs.length ? a.posEvs[0].ev : -9;
+    const bPos = b.posEvs.length ? b.posEvs[0].ev : -9;
+    if(bPos !== aPos) return bPos - aPos;
+    return (b.bestEv?.ev || -9) - (a.bestEv?.ev || -9);
+  });
+
+  const topGames = [];
   const seenPick = new Set();
-  for(const g of candidates){
+  for(const g of usable){
     const mk = g.away+'|'+g.home;
     if(seenPick.has(mk)) continue;
-    seenPick.add(mk); topPicks.push(g);
-    if(topPicks.length >= 2) break;
+    seenPick.add(mk); topGames.push(g);
+    if(topGames.length >= 2) break;
   }
-  const topKeys = new Set(topPicks.map(gameKey));
+  const topKeys = new Set(topGames.map(gameKey));
 
-  // 剔除名單
   const excludedToday = evaluated.filter(g => g.day_tag==='今日' && (g.gtg_risk || g.eff_anomaly));
 
-  // 今日結論框
-  let conclusionHtml = `<div class="conclusion"><h2>🎯 今日結論：買什麼？</h2>`;
-  if(topPicks.length){
-    topPicks.forEach(g => {
-      const bm = g.bestMarket;
-      const twNote = g.eff_manual ? `（${twEvalText(g, bm)}）` : '';
-      conclusionHtml += `<div class="rec-item">✅ ${g.away} @ ${g.home}（${g.date}）→ 推薦：${bm.text}
-        <small>模型分差 ${signed1(g.pred_margin)} / 總分 ${fixed1(g.pred_total)}｜信心 ${starText(Math.abs(bm.diff)*(bm.type==='ou'?1:1.5))} ${twNote}</small>
-      </div>`;
+  let conclusionHtml = `<div class="conclusion"><h2>🎯 今日結論：買哪個？</h2>`;
+  if(topGames.length){
+    topGames.forEach(g => {
+      if(g.posEvs.length){
+        const best = g.posEvs[0];
+        conclusionHtml += `<div class="rec-item">✅ ${g.away} @ ${g.home}（${g.date}）→ <span style="color:#15803d">正EV：${best.text}（${evText(best.ev)}）</span>
+          <small>台彩賠率換算後有價值；其他市場沒有正EV或未填齊賠率。</small>
+        </div>`;
+      } else if(g.basePick){
+        conclusionHtml += `<div class="rec-item" style="background:#eff6ff;border-color:#bfdbfe">🔹 ${g.away} @ ${g.home}（${g.date}）→ 基礎方向：${g.basePick.text}
+          <small>尚未填台彩賠率，只能用國際盤看方向；請填台彩賠率確認是否有正EV。</small>
+        </div>`;
+      }
     });
   } else {
-    conclusionHtml += `<div class="rec-item" style="background:#f3f4f6;border-color:#e5e7eb">🛑 今日無明顯錯價，建議空手，不要硬下。</div>`;
+    conclusionHtml += `<div class="rec-item" style="background:#f3f4f6;border-color:#e5e7eb">🛑 今日無正EV、也無明顯基礎方向，建議空手。</div>`;
   }
   excludedToday.slice(0,4).forEach(g => {
     const reason = g.gtg_risk ? '主力成疑' : '模型與盤口差過大';
@@ -660,7 +702,6 @@ function renderAll(){
   conclusionHtml += `</div>`;
   document.getElementById('conclusion').innerHTML = conclusionHtml;
 
-  // 今日 / 明日賽事（每場只出現一次）
   const todayGames = evaluated.filter(g => g.day_tag === '今日').sort((a,b)=>(a.ts||'').localeCompare(b.ts||''));
   const tomorrowGames = evaluated.filter(g => g.day_tag !== '今日').sort((a,b)=>(a.ts||'').localeCompare(b.ts||''));
   const todayDateText = todayGames.length ? todayGames[0].tw_date : '';
@@ -674,7 +715,6 @@ function renderAll(){
     `<div class="sec">📅 明日賽事 ${tomorrowDateText ? `（${tomorrowDateText}）` : ''}</div>` +
     (tomorrowGames.length ? tomorrowGames.map(g=>card(g, topKeys.has(gameKey(g)))).join('') : '<div class="empty">明日暫無賽事</div>');
 
-  // 賽後紀錄
   const ls = data.live_summary || {};
   const cards = [
     statBox('即時｜讓分', ls.spread_sig ? `${ls.spread_hit} / ${ls.spread_sig}（${ls.spread_rate}%）` : '尚無場次', ls.spread_sig),
