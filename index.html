@@ -84,6 +84,9 @@ summary{cursor:pointer;font-size:12px;font-weight:700;color:var(--blue)}
 .info-item{padding:6px 10px;border-radius:10px;background:#fffbeb;border:1px solid #fde68a;margin-bottom:6px;font-size:12.5px;color:#92400e}
 .base-item{padding:8px 10px;border-radius:10px;background:#eff6ff;border:1px solid #bfdbfe;margin-bottom:8px;font-size:13.5px;font-weight:700;color:#1e40af}
 .base-item small{display:block;font-weight:400;color:#4b5563;margin-top:3px;font-size:12px}
+.date-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 12px}
+.date-tab{border:1px solid #cbd5e1;background:#fff;color:#334155;font-weight:700;font-size:13px;padding:6px 12px;border-radius:999px;cursor:pointer}
+.date-tab.active{background:var(--blue);color:#fff;border-color:var(--blue)}
 </style>
 </head>
 <body>
@@ -128,6 +131,7 @@ let DATA = null;
 let overrides = {};
 let snapshots = {};
 let openIds = new Set();
+let snapDateFilter = null; // 新增：日期篩選
 
 try { overrides = JSON.parse(localStorage.getItem(LS_KEY) || '{}') || {}; } catch(e){ overrides = {}; }
 try { snapshots = JSON.parse(localStorage.getItem(SNAP_KEY) || '{}') || {}; } catch(e){ snapshots = {}; }
@@ -646,6 +650,11 @@ function fmtStat(obj){
   return `${obj.hit} / ${decided}（${rate}%）` + (obj.push ? `，走盤 ${obj.push}` : '');
 }
 
+window.setSnapDate = function(d){
+  snapDateFilter = d;
+  renderLocalSnapshots(DATA);
+};
+
 function renderLocalSnapshots(data){
   const box = document.getElementById('localSnapList');
   if(!box) return;
@@ -656,9 +665,32 @@ function renderLocalSnapshots(data){
     return;
   }
 
-  box.innerHTML = `<div class="sec">📱 本機台彩決策記錄（全部計入上方本機統計）</div>
-    <div class="banner-info">這區是你填台彩或一鍵建立快照後的決策與賽後結算；上方統計已改成這裡全部場次一起算。</div>` +
-    list.map(s => {
+  // 收集日期
+  const dates = [];
+  list.forEach(s => {
+    const d = (s.date || '').slice(0, 5);
+    if(d && !dates.includes(d)) dates.push(d);
+  });
+
+  // 預設選最新日期（若原本選的日期不存在也重設）
+  if(!snapDateFilter || (snapDateFilter !== 'ALL' && !dates.includes(snapDateFilter))){
+    snapDateFilter = dates[0] || 'ALL';
+  }
+
+  const filtered = snapDateFilter === 'ALL' ? list : list.filter(s => (s.date || '').slice(0,5) === snapDateFilter);
+
+  const dateTabsHtml = `<div class="date-tabs">
+    <button class="date-tab ${snapDateFilter==='ALL'?'active':''}" onclick="setSnapDate('ALL')">全部 (${list.length})</button>
+    ${dates.map(d => {
+      const cnt = list.filter(s => (s.date||'').slice(0,5) === d).length;
+      return `<button class="date-tab ${snapDateFilter===d?'active':''}" onclick="setSnapDate('${d}')">${d} (${cnt})</button>`;
+    }).join('')}
+  </div>`;
+
+  box.innerHTML = `<div class="sec">📱 本機台彩決策記錄</div>
+    ${dateTabsHtml}
+    <div class="banner-info">目前顯示：<b>${snapDateFilter === 'ALL' ? '全部日期' : snapDateFilter}</b>（共 ${filtered.length} 場）。點上方日期可切換該日場次。</div>` +
+    filtered.map(s => {
       const res = resById[String(s.id)] || resByMatch[(s.ts||'')+'|'+s.away+'|'+s.home] || null;
       const actual = res && res.hs !== undefined && res.hs !== null
         ? `實際：${s.away} ${res.as} - ${res.hs} ${s.home}（${res.actual_winner || (Number(res.hs)>Number(res.as)?'主':'客')}勝，總分 ${res.actual_total ?? (Number(res.hs)+Number(res.as))}）`
@@ -710,7 +742,6 @@ function renderAll(){
     return t && t.getTime() >= sleepCutoff && !g.gtg_risk && !g.eff_anomaly;
   });
 
-  // 分三類
   const buyGames = upcoming.filter(g => g.eff_manual && g.posEvs.length > 0)
     .sort((a,b)=> (b.posEvs[0]?.ev||0) - (a.posEvs[0]?.ev||0));
 
