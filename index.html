@@ -84,8 +84,6 @@ summary{cursor:pointer;font-size:12px;font-weight:700;color:var(--blue)}
 .info-item{padding:6px 10px;border-radius:10px;background:#fffbeb;border:1px solid #fde68a;margin-bottom:6px;font-size:12.5px;color:#92400e}
 .base-item{padding:8px 10px;border-radius:10px;background:#eff6ff;border:1px solid #bfdbfe;margin-bottom:8px;font-size:13.5px;font-weight:700;color:#1e40af}
 .base-item small{display:block;font-weight:400;color:#4b5563;margin-top:3px;font-size:12px}
-
-/* 新增：可擴充日期列 */
 .date-bar{display:flex;gap:8px;align-items:center;margin:8px 0 10px;overflow:hidden}
 .date-select{flex:0 0 auto;padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;background:#fff;font-weight:700;color:#0f172a}
 .date-tabs{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;padding:2px 0;flex:1;-webkit-overflow-scrolling:touch}
@@ -695,8 +693,6 @@ function renderLocalSnapshots(data){
   const box = document.getElementById('localSnapList');
   if(!box) return;
   const { resById, resByMatch } = getResMap(data);
-
-  // 用 ts 排序，跨年才不會亂
   const list = Object.values(snapshots).sort((a,b)=>{
     const ta = a.ts || '';
     const tb = b.ts || '';
@@ -740,7 +736,6 @@ function renderLocalSnapshots(data){
 
   let contentHtml = '';
   if(snapDateFilter === 'ALL'){
-    // 全部時按日期分組，並限制最多顯示最近 100 場避免手機卡
     const capped = filtered.slice(0, 100);
     const groups = {};
     const order = [];
@@ -777,6 +772,49 @@ function statBox(title, val, sig){
   return `<div class="sum-box"><div class="t">${title}</div><div class="v">${val}</div>${warn}</div>`;
 }
 
+function buildConclusionGroup(title, games, isImminent){
+  const buy = games.filter(g => g.eff_manual && g.posEvs.length > 0)
+    .sort((a,b)=> (b.posEvs[0]?.ev||0) - (a.posEvs[0]?.ev||0));
+  const manualNo = games.filter(g => g.eff_manual && !g.posEvs.length)
+    .sort((a,b)=> (b.bestEv?.ev||-9) - (a.bestEv?.ev||-9));
+  const base = games.filter(g => !g.eff_manual && g.basePick)
+    .sort((a,b)=> Math.abs(b.basePick.diff) - Math.abs(a.basePick.diff));
+
+  let html = `<div style="font-size:14px;font-weight:800;margin:10px 0 4px">${title}</div>`;
+
+  if(buy.length){
+    html += `<div style="font-size:12.5px;color:#15803d;font-weight:800;margin:4px 0 6px">✅ 台彩正EV可買</div>`;
+    buy.slice(0,5).forEach(g => {
+      const best = g.posEvs[0];
+      html += `<div class="rec-item">✅ ${g.away} @ ${g.home}（${g.date}）→ <span style="color:#15803d">${best.text}（${evText(best.ev)}）</span>
+        <small>已填台彩賠率，抽水後仍有正EV；最高 EV 市場如上。</small>
+      </div>`;
+    });
+  } else {
+    html += `<div class="rec-item" style="background:#f3f4f6;border-color:#e5e7eb">🛑 此區間沒有台彩正EV場次，建議空手。</div>`;
+  }
+
+  if(manualNo.length){
+    html += `<div style="font-size:12.5px;color:#92400e;font-weight:800;margin:10px 0 6px">📉 已填台彩，但抽水後無正EV（不建議下注）</div>`;
+    manualNo.slice(0,4).forEach(g => {
+      const best = g.bestEv;
+      const bestTxt = best ? `最高：${best.label} ${evText(best.ev)}` : '賠率未填齊';
+      html += `<div class="info-item"><b>${g.away} @ ${g.home}</b>（${g.date}）→ 已填台彩，但無正EV（${bestTxt}）</div>`;
+    });
+  }
+
+  if(base.length){
+    html += `<div style="font-size:12.5px;color:#1e40af;font-weight:800;margin:10px 0 6px">🔹 尚未填台彩，僅國際盤基礎方向</div>`;
+    base.slice(0,5).forEach(g => {
+      html += `<div class="base-item">🔹 ${g.away} @ ${g.home}（${g.date}）→ 基礎方向：${g.basePick.text}
+        <small>尚未填台彩賠率，只能用國際盤看方向；請填台彩賠率確認是否有正EV。</small>
+      </div>`;
+    });
+  }
+
+  return html;
+}
+
 function renderAll(){
   if(!DATA) return;
   const data = DATA;
@@ -787,62 +825,27 @@ function renderAll(){
     `雲端國際盤參考回測：基礎獨贏 ${bt.win_sig||0} 場（${bt.win_rate??'-'}%）｜` +
     `讓分 ${bt.spread_sig?`${bt.spread_sig}場（${bt.spread_rate}%）`:'歷史無盤口'}｜` +
     `大小 ${bt.ou_sig?`${bt.ou_sig}場（${bt.ou_rate}%）`:'歷史無盤口'}<br>` +
-    `<span style="color:#b45309">今日結論最多列 5 場；填了台彩就以台彩 EV 為準（+2% 以上才列可買），沒填才會列國際盤基礎方向。</span>`;
+    `<span style="color:#b45309">今日結論分為「6小時內立即可看」與「6小時後睡前下注」；填了台彩就以台彩 EV 為準（+2% 以上才列可買）。</span>`;
 
   const evaluated = (data.games || []).map(evaluateGame);
 
   const sleepCutoff = now + 6*3600*1000;
-  const upcoming = evaluated.filter(g => {
+  const activeGames = evaluated.filter(g => {
     const t = parseTS(g.ts);
-    return t && t.getTime() >= sleepCutoff && !g.gtg_risk && !g.eff_anomaly;
+    return t && t.getTime() > now;
   });
-
-  const buyGames = upcoming.filter(g => g.eff_manual && g.posEvs.length > 0)
-    .sort((a,b)=> (b.posEvs[0]?.ev||0) - (a.posEvs[0]?.ev||0));
-
-  const manualNoEvGames = upcoming.filter(g => g.eff_manual && !g.posEvs.length)
-    .sort((a,b)=> (b.bestEv?.ev||-9) - (a.bestEv?.ev||-9));
-
-  const baseGames = upcoming.filter(g => !g.eff_manual && g.basePick)
-    .sort((a,b)=> Math.abs(b.basePick.diff) - Math.abs(a.basePick.diff));
+  const cleanGames = activeGames.filter(g => !g.gtg_risk && !g.eff_anomaly);
+  const imminentGames = cleanGames.filter(g => parseTS(g.ts).getTime() <= sleepCutoff);
+  const sleepGames = cleanGames.filter(g => parseTS(g.ts).getTime() > sleepCutoff);
 
   const topKeys = new Set();
-  buyGames.slice(0,5).forEach(g => topKeys.add(gameKey(g)));
-  if(!buyGames.length) baseGames.slice(0,5).forEach(g => topKeys.add(gameKey(g)));
+  cleanGames.filter(g => g.eff_manual && g.posEvs.length > 0).forEach(g => topKeys.add(gameKey(g)));
 
   const excludedToday = evaluated.filter(g => g.day_tag==='今日' && (g.gtg_risk || g.eff_anomaly));
 
   let conclusionHtml = `<div class="conclusion"><h2>🎯 今日結論：買哪個？（最多列 5 場）</h2>`;
-
-  if(buyGames.length){
-    conclusionHtml += `<div style="font-size:12.5px;color:#15803d;font-weight:800;margin:4px 0 6px">✅ 台彩正EV可買</div>`;
-    buyGames.slice(0,5).forEach(g => {
-      const best = g.posEvs[0];
-      conclusionHtml += `<div class="rec-item">✅ ${g.away} @ ${g.home}（${g.date}）→ <span style="color:#15803d">${best.text}（${evText(best.ev)}）</span>
-        <small>已填台彩賠率，抽水後仍有正EV；最高 EV 市場如上。</small>
-      </div>`;
-    });
-  } else {
-    conclusionHtml += `<div class="rec-item" style="background:#f3f4f6;border-color:#e5e7eb">🛑 目前沒有台彩正EV場次，建議空手。</div>`;
-  }
-
-  if(manualNoEvGames.length){
-    conclusionHtml += `<div style="font-size:12.5px;color:#92400e;font-weight:800;margin:10px 0 6px">📉 已填台彩，但抽水後無正EV（不建議下注）</div>`;
-    manualNoEvGames.slice(0,4).forEach(g => {
-      const best = g.bestEv;
-      const bestTxt = best ? `最高：${best.label} ${evText(best.ev)}` : '賠率未填齊';
-      conclusionHtml += `<div class="info-item"><b>${g.away} @ ${g.home}</b>（${g.date}）→ 已填台彩，但無正EV（${bestTxt}）</div>`;
-    });
-  }
-
-  if(baseGames.length){
-    conclusionHtml += `<div style="font-size:12.5px;color:#1e40af;font-weight:800;margin:10px 0 6px">🔹 尚未填台彩，僅國際盤基礎方向</div>`;
-    baseGames.slice(0,5).forEach(g => {
-      conclusionHtml += `<div class="base-item">🔹 ${g.away} @ ${g.home}（${g.date}）→ 基礎方向：${g.basePick.text}
-        <small>尚未填台彩賠率，只能用國際盤看方向；請填台彩賠率確認是否有正EV。</small>
-      </div>`;
-    });
-  }
+  conclusionHtml += buildConclusionGroup('🔥 立即可看（6 小時內未開打）', imminentGames, true);
+  conclusionHtml += buildConclusionGroup('🌙 睡前提前下注（6 小時後未開打）', sleepGames, false);
 
   excludedToday.slice(0,4).forEach(g => {
     const reason = g.gtg_risk ? '主力成疑' : '模型與盤口差過大';
