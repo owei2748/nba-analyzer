@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-28 02:38",
+  "updated": "2026-12-28 04:20",
   "games": [
     {
       "id": "401910195",
@@ -47,13 +47,11 @@
       },
       "home_inj": {
         "out": 0,
-        "q": 1,
+        "q": 0,
         "q_star": 0,
         "total_out": 0,
         "impact": 0.0,
-        "list": [
-          "Jabari Smith Jr.(Day-To-Day)"
-        ]
+        "list": []
       },
       "away_inj": {
         "out": 3,
@@ -175,12 +173,12 @@
       "rest_away": 0,
       "four_in_three_home": 0,
       "four_in_three_away": 0,
-      "prob": 0.838,
-      "pred_margin": 10.7,
-      "pred_total": 227.2,
-      "ou_line": 228.5,
-      "diff": -1.3,
-      "spread_line": -9.5,
+      "prob": 0.8578,
+      "pred_margin": 11.7,
+      "pred_total": 226.6,
+      "ou_line": 227.5,
+      "diff": -0.9,
+      "spread_line": -10.5,
       "spread_diff": 1.2,
       "home_dec": null,
       "away_dec": null,
@@ -189,12 +187,12 @@
       "win_pick": "主",
       "ou_pick": "觀望",
       "spread_pick": "主",
-      "spread_text": "主 -9.5",
+      "spread_text": "主 -10.5",
       "ml_pick": "觀望",
       "ml_edge": null,
       "gtg_risk": false,
       "anomaly": false,
-      "score": 3.32
+      "score": 3.49
     },
     {
       "id": "401910197",
@@ -625,13 +623,14 @@
         "out": 3,
         "q": 1,
         "q_star": 0,
-        "total_out": 3,
+        "total_out": 4,
         "impact": 5.0,
         "list": [
-          "John Collins(Day-To-Day)",
-          "Cade Cunningham*(Out)",
+          "Taurean Prince(Out)",
+          "Tolu Smith(Day-To-Day)",
+          "John Collins(Out)",
           "Jalen Duren*(Out)",
-          "Taurean Prince(Out)"
+          "Cade Cunningham*(Out)"
         ]
       },
       "away_inj": {
@@ -737,9 +736,10 @@
         "out": 3,
         "q": 0,
         "q_star": 0,
-        "total_out": 6,
+        "total_out": 7,
         "impact": 3.0,
         "list": [
+          "Corey Kispert(Out)",
           "Aaron Wiggins(Out)",
           "Mouhamed Gueye(Out)",
           "CJ McCollum*(Out)",
@@ -756,9 +756,9 @@
       "four_in_three_away": 0,
       "prob": 0.703,
       "pred_margin": 5.6,
-      "pred_total": 219.2,
-      "ou_line": 221.5,
-      "diff": -2.3,
+      "pred_total": 217.9,
+      "ou_line": 219.5,
+      "diff": -1.6,
       "spread_line": -4.5,
       "spread_diff": 1.1,
       "home_dec": null,
@@ -834,11 +834,13 @@
       },
       "away_inj": {
         "out": 3,
-        "q": 0,
+        "q": 1,
         "q_star": 0,
-        "total_out": 3,
+        "total_out": 4,
         "impact": 3.0,
         "list": [
+          "Pascal Siakam(Out)",
+          "Johnny Furphy(Day-To-Day)",
           "Tyrese Haliburton(Out)",
           "Quenton Jackson*(Out)",
           "Ben Sheppard(Out)"
@@ -850,12 +852,12 @@
       "rest_away": 0,
       "four_in_three_home": 0,
       "four_in_three_away": 0,
-      "prob": 0.8528,
-      "pred_margin": 11.4,
-      "pred_total": 231.6,
-      "ou_line": 233.5,
-      "diff": -1.9,
-      "spread_line": -10.5,
+      "prob": 0.8711,
+      "pred_margin": 12.4,
+      "pred_total": 230.9,
+      "ou_line": 232.5,
+      "diff": -1.6,
+      "spread_line": -11.5,
       "spread_diff": 0.9,
       "home_dec": null,
       "away_dec": null,
@@ -864,12 +866,12 @@
       "win_pick": "主",
       "ou_pick": "觀望",
       "spread_pick": "主",
-      "spread_text": "主 -10.5",
+      "spread_text": "主 -11.5",
       "ml_pick": "觀望",
       "ml_edge": null,
       "gtg_risk": false,
       "anomaly": false,
-      "score": 3.43
+      "score": 3.48
     },
     {
       "id": "401910204",
@@ -1145,9 +1147,9 @@
       "four_in_three_away": 0,
       "prob": 0.6478,
       "pred_margin": 4.0,
-      "pred_total": 222.8,
-      "ou_line": 221.5,
-      "diff": 1.3,
+      "pred_total": 223.4,
+      "ou_line": 222.5,
+      "diff": 0.9,
       "spread_line": -2.5,
       "spread_diff": 1.5,
       "home_dec": null,
@@ -1546,30 +1548,7 @@
       "score": 0.0
     }
   ],
-  "top_picks": [
-    {
-      "id": "401910203",
-      "date": "12/28 09:00",
-      "ts": "202612280900",
-      "away": "溜馬",
-      "home": "金塊",
-      "prob": 0.8528,
-      "pred_margin": 11.4,
-      "pred_total": 231.6,
-      "ou_line": 233.5,
-      "ou_diff": -1.9,
-      "spread_line": -10.5,
-      "spread_diff": 0.9,
-      "home_dec": null,
-      "away_dec": null,
-      "market": "強隊共振",
-      "pick": "主",
-      "line_text": "盤口 -10.5 / 賠率 -",
-      "edge": 0.9,
-      "confidence_score": 3.43,
-      "anomaly": false
-    }
-  ],
+  "top_picks": [],
   "watch_picks": [],
   "backtest": {
     "win_sig": 125,
