@@ -100,7 +100,7 @@ summary{cursor:pointer;font-size:12px;font-weight:700;color:var(--blue)}
     <div class="bt" id="backtest"></div>
     <div class="bulk-bar">
       <button class="small-btn" onclick="expandAllTW()">全部展開台彩盤口</button>
-      <button class="small-btn" onclick="applyAllTW()">套用全部</button>
+      <button class="small-btn" onclick="applyAllTW()">一鍵全部建立快照</button>
       <button class="small-btn clear" onclick="exportTW()">匯出備份 JSON</button>
       <button class="small-btn clear" onclick="importTW()">貼上匯入 JSON</button>
     </div>
@@ -279,12 +279,12 @@ function twInputBox(g){
     <div class="tw-grid">
       <label>台灣主隊讓分<input data-field="spread" inputmode="decimal" value="${val(ov.spread)}" oninput="quickSaveTW(this)" onchange="changeSaveTW(this)" placeholder="${g.spread_line??''}"></label>
       <label>台灣總分線<input data-field="ou" inputmode="decimal" value="${val(ov.ou)}" oninput="quickSaveTW(this)" onchange="changeSaveTW(this)" placeholder="${g.ou_line??''}"></label>
-      <label>讓分主賠<input data-field="spread_home_odds" inputmode="decimal" value="${val(ov.spread_home_odds)}" oninput="quickSaveTW(this)" placeholder="例 1.75"></label>
-      <label>讓分客賠<input data-field="spread_away_odds" inputmode="decimal" value="${val(ov.spread_away_odds)}" oninput="quickSaveTW(this)" placeholder="例 1.75"></label>
-      <label>大分賠率<input data-field="over_odds" inputmode="decimal" value="${val(ov.over_odds)}" oninput="quickSaveTW(this)" placeholder="例 1.80"></label>
-      <label>小分賠率<input data-field="under_odds" inputmode="decimal" value="${val(ov.under_odds)}" oninput="quickSaveTW(this)" placeholder="例 1.70"></label>
-      <label>不讓分主賠<input data-field="home_dec" inputmode="decimal" value="${val(ov.home_dec)}" oninput="quickSaveTW(this)" placeholder="${g.home_dec??''}"></label>
-      <label>不讓分客賠<input data-field="away_dec" inputmode="decimal" value="${val(ov.away_dec)}" oninput="quickSaveTW(this)" placeholder="${g.away_dec??''}"></label>
+      <label>讓分主賠<input data-field="spread_home_odds" inputmode="decimal" value="${val(ov.spread_home_odds)}" oninput="quickSaveTW(this)" onchange="changeSaveTW(this)" placeholder="例 1.75"></label>
+      <label>讓分客賠<input data-field="spread_away_odds" inputmode="decimal" value="${val(ov.spread_away_odds)}" oninput="quickSaveTW(this)" onchange="changeSaveTW(this)" placeholder="例 1.75"></label>
+      <label>大分賠率<input data-field="over_odds" inputmode="decimal" value="${val(ov.over_odds)}" oninput="quickSaveTW(this)" onchange="changeSaveTW(this)" placeholder="例 1.80"></label>
+      <label>小分賠率<input data-field="under_odds" inputmode="decimal" value="${val(ov.under_odds)}" oninput="quickSaveTW(this)" onchange="changeSaveTW(this)" placeholder="例 1.70"></label>
+      <label>不讓分主賠<input data-field="home_dec" inputmode="decimal" value="${val(ov.home_dec)}" oninput="quickSaveTW(this)" onchange="changeSaveTW(this)" placeholder="${g.home_dec??''}"></label>
+      <label>不讓分客賠<input data-field="away_dec" inputmode="decimal" value="${val(ov.away_dec)}" oninput="quickSaveTW(this)" onchange="changeSaveTW(this)" placeholder="${g.away_dec??''}"></label>
     </div>
     <div class="tw-actions">
       <button type="button" class="small-btn" onclick="applyTWBox(this)">套用此場重算</button>
@@ -313,6 +313,7 @@ window.quickSaveTW = function(el){
   if(Object.keys(obj).length) overrides[key] = obj;
   else delete overrides[key];
   saveOverrides();
+  saveSnapshotByKey(key);
 };
 
 window.changeSaveTW = function(el){
@@ -320,7 +321,6 @@ window.changeSaveTW = function(el){
   if(!box) return;
   const key = box.dataset.key;
   quickSaveTW(el);
-  saveSnapshotByKey(key);
   renderAll();
 };
 
@@ -329,7 +329,6 @@ function saveSnapshotByKey(key){
   const g = DATA.games.find(x => gameKey(x) === key);
   if(!g) return;
   const eg = evaluateGame(g);
-  if(!hasAnyPick(eg) && !eg.eff_manual){ delete snapshots[key]; saveSnapshots(); return; }
   snapshots[key] = {
     key, id: eg.id, ts: eg.ts, date: eg.date, away: eg.away, home: eg.home,
     manual: eg.eff_manual, prob: eg.prob, pred_margin: eg.pred_margin, pred_total: eg.pred_total,
@@ -374,16 +373,14 @@ window.expandAllTW = function(){
 };
 
 window.applyAllTW = function(){
-  document.querySelectorAll('.tw-box').forEach(box => {
-    const key = box.dataset.key;
-    const obj = collectTWFromBox(box);
-    if(Object.keys(obj).length){
-      overrides[key] = obj;
-      saveSnapshotByKey(key);
-    }
+  // 對當日/明日所有未開打比賽建立快照；有填台彩用台彩，沒填用國際盤基礎
+  (DATA?.games || []).forEach(g => {
+    const key = gameKey(g);
+    saveSnapshotByKey(key);
   });
-  saveOverrides();
+  saveSnapshots();
   renderAll();
+  alert('已為目前所有未開打比賽建立快照，本機統計會全部計入。');
 };
 
 window.exportTW = function(){
@@ -428,7 +425,6 @@ function pickPills(g){
 
   if(g.eff_manual){
     html += pill('台彩手動','tw');
-
     const evItems = [
       { label: '讓分主', val: g.spread_ev_home },
       { label: '讓分客', val: g.spread_ev_away },
@@ -448,10 +444,7 @@ function pickPills(g){
     } else if(neg.length){
       html += pill('台彩EV不足／僅觀察', 'evneg');
     }
-
-    if(pos.length && neg.length){
-      html += pill('其餘市場EV不足', 'evneg');
-    }
+    if(pos.length && neg.length) html += pill('其餘市場EV不足', 'evneg');
   } else {
     html += pill('國際盤基礎','watch');
   }
@@ -583,9 +576,7 @@ function recordRow(r, isBacktest){
   </div>`;
 }
 
-function renderLocalSnapshots(data){
-  const box = document.getElementById('localSnapList');
-  if(!box) return;
+function getResMap(data){
   const resById = {};
   const resByMatch = {};
   (data.live_records || []).forEach(r => {
@@ -596,15 +587,75 @@ function renderLocalSnapshots(data){
     const mk = (r.ts||'')+'|'+r.away+'|'+r.home;
     if(!resByMatch[mk]) resByMatch[mk] = r;
   });
+  return { resById, resByMatch };
+}
 
+function computeLocalStats(data){
+  const { resById, resByMatch } = getResMap(data);
+  const st = {
+    total: 0, completed: 0,
+    spread: {hit:0, miss:0, push:0, pending:0},
+    ou: {hit:0, miss:0, push:0, pending:0},
+    ml: {hit:0, miss:0, push:0, pending:0}
+  };
+  Object.values(snapshots).forEach(s => {
+    st.total++;
+    const res = resById[String(s.id)] || resByMatch[(s.ts||'')+'|'+s.away+'|'+s.home] || null;
+    const hasRes = res && res.hs !== undefined && res.hs !== null;
+    if(hasRes) st.completed++;
+
+    if(s.eff_spread_pick === '主' || s.eff_spread_pick === '客'){
+      if(!hasRes) st.spread.pending++;
+      else {
+        const v = judgeMarket(s.eff_spread_pick, s.eff_spread, { ...res, market:'spread' });
+        if(v === true) st.spread.hit++;
+        else if(v === false) st.spread.miss++;
+        else if(v === 'push') st.spread.push++;
+        else st.spread.pending++;
+      }
+    }
+    if(s.eff_ou_pick === '大' || s.eff_ou_pick === '小'){
+      if(!hasRes) st.ou.pending++;
+      else {
+        const v = judgeMarket(s.eff_ou_pick, s.eff_ou, { ...res, market:'ou' });
+        if(v === true) st.ou.hit++;
+        else if(v === false) st.ou.miss++;
+        else if(v === 'push') st.ou.push++;
+        else st.ou.pending++;
+      }
+    }
+    if(s.eff_ml_pick === '主' || s.eff_ml_pick === '客'){
+      if(!hasRes) st.ml.pending++;
+      else {
+        const v = judgeMarket(s.eff_ml_pick, null, { ...res, market:'ml' });
+        if(v === true) st.ml.hit++;
+        else if(v === false) st.ml.miss++;
+        else st.ml.pending++;
+      }
+    }
+  });
+  return st;
+}
+
+function fmtStat(obj){
+  const decided = obj.hit + obj.miss;
+  if(decided === 0) return '尚無結算';
+  const rate = (obj.hit / decided * 100).toFixed(1);
+  return `${obj.hit} / ${decided}（${rate}%）` + (obj.push ? `，走盤 ${obj.push}` : '');
+}
+
+function renderLocalSnapshots(data){
+  const box = document.getElementById('localSnapList');
+  if(!box) return;
+  const { resById, resByMatch } = getResMap(data);
   const list = Object.values(snapshots).sort((a,b)=>(b.ts||'').localeCompare(a.ts||''));
   if(!list.length){
-    box.innerHTML = `<div class="sec">📱 本機台彩決策記錄</div><div class="empty">尚無本機台彩快照。填台彩盤口後按「套用此場重算」才會記錄。</div>`;
+    box.innerHTML = `<div class="sec">📱 本機台彩決策記錄</div><div class="empty">尚無本機快照。請填台彩或按上方「一鍵全部建立快照」。</div>`;
     return;
   }
 
-  box.innerHTML = `<div class="sec">📱 本機台彩決策記錄</div>
-    <div class="banner-info">這區是你填台灣運彩盤口後的決策與賽後結算；雲端區只看國際盤。</div>` +
+  box.innerHTML = `<div class="sec">📱 本機台彩決策記錄（全部計入上方本機統計）</div>
+    <div class="banner-info">這區是你填台彩或一鍵建立快照後的決策與賽後結算；上方統計已改成這裡全部場次一起算，不再只看雲端有訊號的少數場。</div>` +
     list.map(s => {
       const res = resById[String(s.id)] || resByMatch[(s.ts||'')+'|'+s.away+'|'+s.home] || null;
       const actual = res && res.hs !== undefined && res.hs !== null
@@ -623,7 +674,7 @@ function renderLocalSnapshots(data){
         const hit = judgeMarket(s.eff_ml_pick, null, { ...res, market:'ml' });
         pills += pill(`獨贏：${s.eff_ml_pick}`, s.eff_ml_pick==='主'?'home':'away') + snapshotResultPill(hit, '獨贏');
       }
-      if(!pills) pills = pill('觀望','watch');
+      if(!pills) pills = pill('全部觀望（仍計入總快照）','watch');
       return `<div class="row-card">
         <div class="row-top"><span>${s.away} @ ${s.home}</span><span class="time">${s.date}</span></div>
         <div class="picks">${pills}</div>
@@ -644,10 +695,10 @@ function renderAll(){
   const bt = data.backtest || {};
 
   document.getElementById('backtest').innerHTML =
-    `近30天透明回測：基礎獨贏 ${bt.win_sig||0} 場（${bt.win_rate??'-'}%）｜` +
+    `雲端國際盤參考回測：基礎獨贏 ${bt.win_sig||0} 場（${bt.win_rate??'-'}%）｜` +
     `讓分 ${bt.spread_sig?`${bt.spread_sig}場（${bt.spread_rate}%）`:'歷史無盤口'}｜` +
     `大小 ${bt.ou_sig?`${bt.ou_sig}場（${bt.ou_rate}%）`:'歷史無盤口'}<br>` +
-    `<span style="color:#b45309">正EV 會直接寫出是哪個市場（例如：讓分主 正EV +2.3%）；沒填台彩賠率時只顯示國際盤基礎方向。</span>`;
+    `<span style="color:#b45309">上方/賽後統計以你本機所有快照為主；請按「一鍵全部建立快照」讓每日全部未開打場次都計入。</span>`;
 
   const evaluated = (data.games || []).map(evaluateGame);
 
@@ -715,14 +766,16 @@ function renderAll(){
     `<div class="sec">📅 明日賽事 ${tomorrowDateText ? `（${tomorrowDateText}）` : ''}</div>` +
     (tomorrowGames.length ? tomorrowGames.map(g=>card(g, topKeys.has(gameKey(g)))).join('') : '<div class="empty">明日暫無賽事</div>');
 
-  const ls = data.live_summary || {};
+  // 本機統計優先
+  const local = computeLocalStats(data);
   const cards = [
-    statBox('即時｜讓分', ls.spread_sig ? `${ls.spread_hit} / ${ls.spread_sig}（${ls.spread_rate}%）` : '尚無場次', ls.spread_sig),
-    statBox('即時｜大小分', ls.ou_sig ? `${ls.ou_hit} / ${ls.ou_sig}（${ls.ou_rate}%）` : '尚無場次', ls.ou_sig),
-    statBox('即時｜基礎獨贏', ls.win_sig ? `${ls.win_hit} / ${ls.win_sig}（${ls.win_rate}%）` : '尚無場次', ls.win_sig),
-    statBox('近30天｜基礎獨贏', bt.win_sig ? `${bt.win_hit} / ${bt.win_sig}（${bt.win_rate}%）` : '無', bt.win_sig),
-    statBox('近30天｜讓分', bt.spread_sig ? `${bt.spread_hit} / ${bt.spread_sig}（${bt.spread_rate}%）` : '歷史無盤口', bt.spread_sig),
-    statBox('近30天｜大小分', bt.ou_sig ? `${bt.ou_hit} / ${bt.ou_sig}（${bt.ou_rate}%）` : '歷史無盤口', bt.ou_sig)
+    statBox('本機全部快照', `${local.total} 場（已結算 ${local.completed}）`),
+    statBox('本機｜讓分', fmtStat(local.spread), local.spread.hit + local.spread.miss),
+    statBox('本機｜大小分', fmtStat(local.ou), local.ou.hit + local.ou.miss),
+    statBox('本機｜獨贏', fmtStat(local.ml), local.ml.hit + local.ml.miss),
+    statBox('雲端｜基礎獨贏', bt.win_sig ? `${bt.win_hit} / ${bt.win_sig}（${bt.win_rate}%）` : '無', bt.win_sig),
+    statBox('雲端｜讓分', bt.spread_sig ? `${bt.spread_hit} / ${bt.spread_sig}（${bt.spread_rate}%）` : '歷史無盤口', bt.spread_sig),
+    statBox('雲端｜大小分', bt.ou_sig ? `${bt.ou_hit} / ${bt.ou_sig}（${bt.ou_rate}%）` : '歷史無盤口', bt.ou_sig)
   ];
   document.getElementById('historySummary').innerHTML = cards.join('');
 
@@ -730,7 +783,7 @@ function renderAll(){
 
   const liveRecords = data.live_records || [];
   document.getElementById('liveList').innerHTML =
-    `<div class="sec">☁️ 雲端國際盤記錄（不含台彩手動盤）</div>` +
+    `<div class="sec">☁️ 雲端國際盤記錄（只算國際盤有方向場次）</div>` +
     (liveRecords.length ? liveRecords.map(r=>recordRow(r,false)).join('') : '<div class="empty">尚無已完賽雲端記錄</div>');
 
   const btDetails = data.backtest_details || [];
