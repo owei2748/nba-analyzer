@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-28 04:20",
+  "updated": "2026-12-28 08:33",
   "records": [
     {
       "id": "401910210",
@@ -427,11 +427,16 @@
       "home_dec": null,
       "away_dec": null,
       "score": 0.0,
-      "completed": false,
+      "completed": true,
       "win_hit": null,
       "ou_hit": null,
-      "spread_hit": null,
-      "ml_hit": null
+      "spread_hit": false,
+      "ml_hit": null,
+      "hs": 102.0,
+      "as": 119.0,
+      "actual_winner": "客",
+      "actual_total": 221.0,
+      "actual_margin_home": -17.0
     },
     {
       "id": "401910194",
