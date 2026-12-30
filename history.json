@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-30 02:29",
+  "updated": "2026-12-30 08:04",
   "records": [
     {
       "id": "401910225",
@@ -146,12 +146,12 @@
       "prob": 0.7465,
       "win_pick": "觀望",
       "pred_margin": 8.1,
-      "spread_line": null,
+      "spread_line": -9.5,
       "spread_pick": "觀望",
-      "spread_diff": null,
+      "spread_diff": -1.6,
       "pred_total": 220.6,
-      "ou_line": null,
-      "diff": null,
+      "ou_line": 220.5,
+      "diff": -0.6,
       "ou_pick": "觀望",
       "ml_pick": "觀望",
       "home_dec": null,
