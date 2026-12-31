@@ -195,3 +195,630 @@ function ensureSnapDateFilter(){
     snapDateFilter = dates[0] || 'ALL';
   }
 }
+
+function evaluateGame(g){
+  const ov = getOv(g);
+  const spread = numOrNull(ov.spread) ?? g.spread_line;
+  const ou = numOrNull(ov.ou) ?? g.ou_line;
+  const hdec = numOrNull(ov.home_dec) ?? g.home_dec;
+  const adec = numOrNull(ov.away_dec) ?? g.away_dec;
+  const spH = numOrNull(ov.spread_home_odds);
+  const spA = numOrNull(ov.spread_away_odds);
+  const overOdds = numOrNull(ov.over_odds);
+  const underOdds = numOrNull(ov.under_odds);
+  const manualTW = Object.keys(ov).length > 0;
+  const hasTWSpread = spH !== null && spA !== null;
+  const hasTWTotal = overOdds !== null && underOdds !== null;
+
+  let spread_pick = '觀望', spread_diff = null, spread_text = '';
+  let spread_ev_home = null, spread_ev_away = null;
+  if(spread !== null){
+    const s = Number(spread);
+    spread_diff = round1(g.pred_margin - (-s));
+    if(spread_diff >= 0.4){ spread_pick = '主'; spread_text = `主 ${s>0?'+':''}${s}`; }
+    else if(spread_diff <= -0.4){ spread_pick = '客'; spread_text = `客 ${(-s)>0?'+':''}${-s}`; }
+    if(hasTWSpread){
+      const p_home = sigmoid(spread_diff / 5.5);
+      spread_ev_home = p_home * spH - 1;
+      spread_ev_away = (1 - p_home) * spA - 1;
+    }
+  }
+
+  let ou_pick = '觀望', ou_diff = null, over_ev = null, under_ev = null;
+  if(ou !== null){
+    const o = Number(ou);
+    ou_diff = round1(g.pred_total - o);
+    if(ou_diff >= 1.0) ou_pick = '大';
+    else if(ou_diff <= -1.0) ou_pick = '小';
+    if(hasTWTotal){
+      const p_over = sigmoid(ou_diff / 6.5);
+      over_ev = p_over * overOdds - 1;
+      under_ev = (1 - p_over) * underOdds - 1;
+    }
+  }
+
+  let ml_pick = '觀望', ev_home = null, ev_away = null;
+  if(hdec && adec && hdec > 1 && adec > 1){
+    ev_home = g.prob * hdec - 1;
+    ev_away = (1 - g.prob) * adec - 1;
+  }
+  if(g.prob >= 0.54) ml_pick = '主';
+  else if(g.prob <= 0.46) ml_pick = '客';
+
+  const posEvs = [];
+  const allEvs = [];
+  if(spread_ev_home !== null){
+    allEvs.push({ key:'spread_home', label:`讓分主 ${spread>0?'+':''}${spread}`, ev:spread_ev_home });
+    if(spread_ev_home >= 0.02) posEvs.push({ market:'讓分主', pick:'主', line:spread, ev:spread_ev_home, text:`讓分主 ${spread>0?'+':''}${spread}` });
+  }
+  if(spread_ev_away !== null){
+    allEvs.push({ key:'spread_away', label:`讓分客 ${(-spread)>0?'+':''}${-spread}`, ev:spread_ev_away });
+    if(spread_ev_away >= 0.02) posEvs.push({ market:'讓分客', pick:'客', line:-spread, ev:spread_ev_away, text:`讓分客 ${(-spread)>0?'+':''}${-spread}` });
+  }
+  if(over_ev !== null){
+    allEvs.push({ key:'over', label:`大分 ${ou}`, ev:over_ev });
+    if(over_ev >= 0.02) posEvs.push({ market:'大分', pick:'大', line:ou, ev:over_ev, text:`大分 ${ou}` });
+  }
+  if(under_ev !== null){
+    allEvs.push({ key:'under', label:`小分 ${ou}`, ev:under_ev });
+    if(under_ev >= 0.02) posEvs.push({ market:'小分', pick:'小', line:ou, ev:under_ev, text:`小分 ${ou}` });
+  }
+  if(ev_home !== null){
+    allEvs.push({ key:'ml_home', label:`獨贏主 ${hdec}`, ev:ev_home });
+    if(ev_home >= 0.02) posEvs.push({ market:'獨贏主', pick:'主', line:null, ev:ev_home, text:`獨贏主 ${hdec}` });
+  }
+  if(ev_away !== null){
+    allEvs.push({ key:'ml_away', label:`獨贏客 ${adec}`, ev:ev_away });
+    if(ev_away >= 0.02) posEvs.push({ market:'獨贏客', pick:'客', line:null, ev:ev_away, text:`獨贏客 ${adec}` });
+  }
+  posEvs.sort((a,b)=>b.ev-a.ev);
+  allEvs.sort((a,b)=>b.ev-a.ev);
+  const bestEv = allEvs.length ? allEvs[0] : null;
+  const anomaly = (spread_diff !== null && Math.abs(spread_diff) > 6.0) || (ou_diff !== null && Math.abs(ou_diff) > 5.5);
+  let basePick = null;
+  if(spread_pick !== '觀望' && spread_diff !== null){
+    basePick = { market:'讓分', pick:spread_pick, text:spread_text, diff:spread_diff };
+  } else if(ou_pick !== '觀望' && ou_diff !== null){
+    basePick = { market:'大小分', pick:ou_pick, text:`${ou_pick} ${ou}`, diff:ou_diff };
+  }
+  return {
+    ...g, eff_spread: spread, eff_ou: ou, eff_home_dec: hdec, eff_away_dec: adec,
+    eff_spread_pick: spread_pick, eff_spread_diff: spread_diff, eff_spread_text: spread_text,
+    eff_ou_pick: ou_pick, eff_ou_diff: ou_diff, eff_ml_pick: ml_pick,
+    spread_ev_home, spread_ev_away, over_ev, under_ev, ev_home, ev_away,
+    posEvs, allEvs, bestEv, basePick, eff_manual: manualTW, eff_anomaly: anomaly
+  };
+}
+
+function hasAnyPick(eg){ if(eg.posEvs.length) return true; return eg.eff_spread_pick !== '觀望' || eg.eff_ou_pick !== '觀望'; }
+function injSummary(inj){ return { out: inj?.out || 0, q: inj?.q || 0 }; }
+
+function twInputBox(g){
+  const key = gameKey(g);
+  const ov = overrides[key] || {};
+  const val = x => x===undefined||x===null ? '' : x;
+  return `<details class="tw-box" data-key="${key}" ${openIds.has('tw_'+key)?'open':''} onToggle="toggleOpen('tw_${key}', this.open)">
+    <summary>輸入台灣運彩盤口（主隊讓分：主讓填負、受讓填正）</summary>
+    <div class="tw-grid">
+      <label>台灣主隊讓分<input data-field="spread" inputmode="decimal" value="${val(ov.spread)}" oninput="quickSaveTW(this)" onchange="changeSaveTW(this)" placeholder="${g.spread_line??''}"></label>
+      <label>台灣總分線<input data-field="ou" inputmode="decimal" value="${val(ov.ou)}" oninput="quickSaveTW(this)" onchange="changeSaveTW(this)" placeholder="${g.ou_line??''}"></label>
+      <label>讓分主賠<input data-field="spread_home_odds" inputmode="decimal" value="${val(ov.spread_home_odds)}" oninput="quickSaveTW(this)" onchange="changeSaveTW(this)" placeholder="例 1.75"></label>
+      <label>讓分客賠<input data-field="spread_away_odds" inputmode="decimal" value="${val(ov.spread_away_odds)}" oninput="quickSaveTW(this)" onchange="changeSaveTW(this)" placeholder="例 1.75"></label>
+      <label>大分賠率<input data-field="over_odds" inputmode="decimal" value="${val(ov.over_odds)}" oninput="quickSaveTW(this)" onchange="changeSaveTW(this)" placeholder="例 1.80"></label>
+      <label>小分賠率<input data-field="under_odds" inputmode="decimal" value="${val(ov.under_odds)}" oninput="quickSaveTW(this)" onchange="changeSaveTW(this)" placeholder="例 1.70"></label>
+      <label>不讓分主賠<input data-field="home_dec" inputmode="decimal" value="${val(ov.home_dec)}" oninput="quickSaveTW(this)" onchange="changeSaveTW(this)" placeholder="${g.home_dec??''}"></label>
+      <label>不讓分客賠<input data-field="away_dec" inputmode="decimal" value="${val(ov.away_dec)}" oninput="quickSaveTW(this)" onchange="changeSaveTW(this)" placeholder="${g.away_dec??''}"></label>
+    </div>
+    <div class="tw-actions">
+      <button type="button" class="small-btn" onclick="applyTWBox(this)">套用此場重算</button>
+      <button type="button" class="small-btn clear" onclick="clearTWBox(this)">清除此場</button>
+    </div>
+  </details>`;
+}
+window.toggleOpen = function(key, isOpen){ if(isOpen) openIds.add(key); else openIds.delete(key); };
+function collectTWFromBox(box){
+  const obj = {};
+  if(!box) return obj;
+  box.querySelectorAll('input[data-field]').forEach(el => { const v = el.value.trim(); if(v !== '') obj[el.dataset.field] = v; });
+  return obj;
+}
+window.quickSaveTW = function(el){
+  const box = el.closest('.tw-box'); if(!box) return;
+  const key = box.dataset.key;
+  const obj = collectTWFromBox(box);
+  if(Object.keys(obj).length){ obj._updatedAt = Date.now(); overrides[key] = obj; }
+  else delete overrides[key];
+  saveOverrides(); saveSnapshotByKey(key);
+};
+window.changeSaveTW = function(el){
+  const box = el.closest('.tw-box'); if(!box) return;
+  const key = box.dataset.key; quickSaveTW(el); renderAll();
+};
+function saveSnapshotByKey(key){
+  if(!DATA || !DATA.games) return;
+  const g = DATA.games.find(x => gameKey(x) === key); if(!g) return;
+  const eg = evaluateGame(g);
+  snapshots[key] = {
+    key, id: eg.id, ts: eg.ts, date: eg.date, away: eg.away, home: eg.home,
+    manual: eg.eff_manual, prob: eg.prob, pred_margin: eg.pred_margin, pred_total: eg.pred_total,
+    eff_spread: eg.eff_spread, eff_spread_pick: eg.eff_spread_pick,
+    eff_ou: eg.eff_ou, eff_ou_pick: eg.eff_ou_pick, eff_ml_pick: eg.eff_ml_pick,
+    eff_home_dec: eg.eff_home_dec, eff_away_dec: eg.eff_away_dec,
+    gtg_risk: eg.gtg_risk, anomaly: eg.eff_anomaly, saved_at: new Date().toISOString()
+  };
+  saveSnapshots();
+}
+window.applyTWBox = function(btn){
+  const box = btn.closest('.tw-box'); if(!box) return;
+  const key = box.dataset.key; const obj = collectTWFromBox(box);
+  if(Object.keys(obj).length){ obj._updatedAt = Date.now(); overrides[key] = obj; }
+  else delete overrides[key];
+  saveOverrides(); openIds.add('tw_'+key); saveSnapshotByKey(key); renderAll();
+};
+window.clearTWBox = function(btn){
+  const box = btn.closest('.tw-box'); if(!box) return;
+  const key = box.dataset.key; delete overrides[key]; delete snapshots[key];
+  saveOverrides(); saveSnapshots(); openIds.delete('tw_'+key); renderAll();
+};
+window.expandAllTW = function(){ (DATA?.games || []).forEach(g => { openIds.add('tw_'+gameKey(g)); }); renderAll(); };
+window.applyAllTW = function(){
+  (DATA?.games || []).forEach(g => { saveSnapshotByKey(gameKey(g)); });
+  saveSnapshots(); renderAll(); alert('已為目前所有未開打比賽建立快照。');
+};
+
+function getSyncConfig(){
+  return { token: localStorage.getItem(GIST_TOKEN_KEY) || '', gistId: localStorage.getItem(GIST_ID_KEY) || '' };
+}
+function renderSyncPanel(){
+  const { token, gistId } = getSyncConfig();
+  const last = localStorage.getItem(SYNC_TS_KEY) || '';
+  document.getElementById('syncPanel').innerHTML = `
+    <div><b>☁️ 跨設備同步設定</b>（存在此瀏覽器，不會上傳到 GitHub 倉庫）</div>
+    <div>GitHub Token（只需 gist 權限）</div>
+    <input id="gistTokenInput" type="password" value="${token}" placeholder="ghp_...">
+    <div style="margin-top:6px">Gist ID（網址最後那串）</div>
+    <input id="gistIdInput" value="${gistId}" placeholder="abc123...">
+    <div class="row">
+      <button class="small-btn" onclick="saveSyncConfig()">儲存設定</button>
+      <button class="small-btn clear" onclick="clearSyncConfig()">清除設定</button>
+      <span style="font-size:11px;color:#92400e">上次同步：${last ? formatTWTime(last) : '尚未同步'}</span>
+    </div>
+  `;
+}
+window.saveSyncConfig = function(){
+  const token = document.getElementById('gistTokenInput').value.trim();
+  const gistId = document.getElementById('gistIdInput').value.trim();
+  localStorage.setItem(GIST_TOKEN_KEY, token);
+  localStorage.setItem(GIST_ID_KEY, gistId);
+  alert('設定已儲存。');
+  renderSyncPanel();
+};
+window.clearSyncConfig = function(){
+  localStorage.removeItem(GIST_TOKEN_KEY);
+  localStorage.removeItem(GIST_ID_KEY);
+  alert('已清除同步設定。');
+  renderSyncPanel();
+};
+async function fetchGistData(){
+  const { token, gistId } = getSyncConfig();
+  if(!token || !gistId) return null;
+  const res = await fetch(`https://api.github.com/gists/${gistId}`, { headers: { 'Authorization': `Bearer ${token}` } });
+  if(!res.ok) throw new Error('Gist 讀取失敗 ' + res.status);
+  const data = await res.json();
+  const file = data.files && data.files['nba-tw-data.json'];
+  if(!file) return { overrides:{}, snapshots:{} };
+  try { return JSON.parse(file.content || '{}'); } catch(e){ return { overrides:{}, snapshots:{} }; }
+}
+async function pushGistData(){
+  const { token, gistId } = getSyncConfig();
+  if(!token || !gistId) throw new Error('尚未設定同步');
+  const payload = { overrides, snapshots, updatedAt: new Date().toISOString() };
+  const body = { files: { 'nba-tw-data.json': { content: JSON.stringify(payload, null, 2) } } };
+  const res = await fetch(`https://api.github.com/gists/${gistId}`, {
+    method: 'PATCH',
+    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  if(!res.ok) throw new Error('Gist 上傳失敗 ' + res.status);
+}
+function mergeRemote(remote){
+  if(!remote) return;
+  const rOver = remote.overrides || {};
+  const rSnap = remote.snapshots || {};
+  Object.keys(rOver).forEach(k => {
+    const loc = overrides[k];
+    const rem = rOver[k];
+    if(!loc){ overrides[k] = rem; return; }
+    const locTs = loc._updatedAt || 0;
+    const remTs = rem._updatedAt || 0;
+    if(remTs > locTs) overrides[k] = Object.assign({}, loc, rem, { _updatedAt: remTs });
+    else overrides[k] = Object.assign({}, rem, loc, { _updatedAt: locTs });
+  });
+  Object.keys(rSnap).forEach(k => {
+    const loc = snapshots[k];
+    const rem = rSnap[k];
+    if(!loc){ snapshots[k] = rem; return; }
+    const locTs = loc.saved_at ? Date.parse(loc.saved_at) : 0;
+    const remTs = rem.saved_at ? Date.parse(rem.saved_at) : 0;
+    if(remTs > locTs) snapshots[k] = rem;
+  });
+  saveOverrides();
+  saveSnapshots();
+}
+window.syncNow = async function(){
+  const { token, gistId } = getSyncConfig();
+  if(!token || !gistId){ alert('請先在上面設定 Token 與 Gist ID'); return; }
+  try{
+    const remote = await fetchGistData();
+    mergeRemote(remote);
+    await pushGistData();
+    localStorage.setItem(SYNC_TS_KEY, new Date().toISOString());
+    renderAll();
+    alert('同步完成（已拉取並上傳合併後的資料）');
+  }catch(e){ alert('同步失敗：' + e.message); }
+};
+async function autoPull(){
+  const { token, gistId } = getSyncConfig();
+  if(!token || !gistId) return;
+  try{
+    const remote = await fetchGistData();
+    mergeRemote(remote);
+    renderAll();
+  }catch(e){ console.warn('自動拉取失敗', e); }
+}
+
+window.exportTW = function(){
+  const payload = { overrides, snapshots };
+  const txt = JSON.stringify(payload, null, 2);
+  try {
+    const blob = new Blob([txt], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'nba_tw_backup.json'; a.click();
+  } catch(e) { prompt('複製以下 JSON 備份：', txt); }
+};
+window.importTW = function(){
+  const txt = prompt('貼上先前匯出的 JSON：'); if(!txt) return;
+  try {
+    const obj = JSON.parse(txt);
+    if(obj && typeof obj === 'object'){
+      if(obj.overrides && typeof obj.overrides === 'object') overrides = obj.overrides; else overrides = obj;
+      if(obj.snapshots && typeof obj.snapshots === 'object') snapshots = obj.snapshots;
+      saveOverrides(); saveSnapshots(); renderAll(); alert('匯入完成');
+    }
+  } catch(e){ alert('JSON 格式錯誤'); }
+};
+
+function pickPills(g){
+  let html = '';
+  if(g.eff_spread_pick === '主'){
+    const s = Number(g.eff_spread||0);
+    html += pill(`讓分：主 ${g.home} ${s>0?'+':''}${s}`,'spread');
+  }
+  if(g.eff_spread_pick === '客'){
+    const s = Number(g.eff_spread||0);
+    html += pill(`讓分：客 ${g.away} ${(-s)>0?'+':''}${-s}`,'spread');
+  }
+  if(g.eff_ou_pick === '大') html += pill(`大小：大 ${g.eff_ou??''}`,'big');
+  if(g.eff_ou_pick === '小') html += pill(`大小：小 ${g.eff_ou??''}`,'small');
+  if(g.eff_ml_pick === '主') html += pill(`基礎：主 ${g.home} (${g.eff_home_dec||'-'})`,'home');
+  if(g.eff_ml_pick === '客') html += pill(`基礎：客 ${g.away} (${g.eff_away_dec||'-'})`,'away');
+  if(g.eff_manual){
+    html += pill('台彩手動','tw');
+    const evItems = [
+      { label: '讓分主', val: g.spread_ev_home }, { label: '讓分客', val: g.spread_ev_away },
+      { label: '大分', val: g.over_ev }, { label: '小分', val: g.under_ev },
+      { label: '獨贏主', val: g.ev_home }, { label: '獨贏客', val: g.ev_away }
+    ].filter(x => x.val !== null && x.val !== undefined);
+    const pos = evItems.filter(x => x.val >= 0.02).sort((a,b)=>b.val-a.val);
+    const neg = evItems.filter(x => x.val < 0.02);
+    if(pos.length){ pos.slice(0,2).forEach(x => { html += pill(`${x.label} 正EV ${(x.val*100).toFixed(1)}%`, 'hit'); }); }
+    else if(neg.length){ html += pill('台彩EV不足／僅觀察', 'evneg'); }
+    if(pos.length && neg.length) html += pill('其餘市場EV不足', 'evneg');
+  } else { html += pill('國際盤基礎','watch'); }
+  if(g.gtg_risk) html += pill('主力成疑 ⚠️ 剔除','warn');
+  if(!html) html = pill('觀望 / 盤口一致','watch');
+  return html;
+}
+function evBreakdown(g){ if(!g.allEvs || !g.allEvs.length) return ''; return g.allEvs.map(x => `${x.label} ${evText(x.ev)}`).join(' ｜ '); }
+
+function card(g, isTopPick){
+  const h = g.home_stat, a = g.away_stat, hs = g.home_season, as = g.away_season;
+  const hi = injSummary(g.home_inj), ai = injSummary(g.away_inj);
+  const injHomeTxt = g.home_inj.list.length ? g.home_inj.list.join('、') : '無';
+  const injAwayTxt = g.away_inj.list.length ? g.away_inj.list.join('、') : '無';
+  const marketLine = (g.eff_spread !== null && g.eff_spread !== undefined)
+    ? `讓分 ${Number(g.eff_spread)>0?'+':''}${g.eff_spread}${g.eff_manual?'（台彩）':''}` : '讓分 無';
+  const warnBanner = g.eff_anomaly
+    ? `<div class="banner-warn">⚠️ 模型與盤口差距過大，可能資料異常，請手動確認傷停／盤口。</div>`
+    : (g.gtg_risk ? `<div class="banner-warn">⚠️ 有主力成疑，依紀律不推薦。</div>` : '');
+  const eb = evBreakdown(g);
+  return `<div class="card ${isTopPick?'picked':''} ${g.gtg_risk||g.eff_anomaly?'warn-card':''}">
+    ${warnBanner}
+    <div class="card-top"><div class="matchup">${g.away} @ ${g.home}</div><div class="time">${g.date}</div></div>
+    <div class="picks">${pickPills(g)}</div>
+    <div class="metrics">
+      <div class="metric"><div class="label">主勝率(參考)</div><div class="val">${pct(g.prob)}</div></div>
+      <div class="metric"><div class="label">預測分差(主-客)</div><div class="val">${signed1(g.pred_margin)}</div></div>
+      <div class="metric"><div class="label">預測總分 / 盤口</div><div class="val">${fixed1(g.pred_total)} / ${g.eff_ou??'-'}</div></div>
+    </div>
+    ${eb ? `<div class="tw-eval"><b>各項台彩 EV：</b>${eb}</div>` : ''}
+    <div class="teams" style="margin-top:8px">
+      <div class="team-box"><div class="name">${g.away}（客）</div><div class="stat">近10：${a.w}-${a.l}｜得 ${a.pf} / 失 ${a.pa}<br>整季：${as.w}-${as.l}｜淨 ${signed1(as.net)}</div></div>
+      <div class="team-box"><div class="name">${g.home}（主）</div><div class="stat">近10：${h.w}-${h.l}｜得 ${h.pf} / 失 ${h.pa}<br>整季：${hs.w}-${hs.l}｜淨 ${signed1(hs.net)}</div></div>
+    </div>
+    <div class="meta-row">
+      <span class="tag">${marketLine}（差 ${signed1(g.eff_spread_diff)}）</span>
+      <span class="tag">總分差 ${signed1(g.eff_ou_diff)}</span>
+      <span class="tag">客休 ${g.rest_away ?? '-'} 天${g.b2b_away?'(背靠背)':''}${g.four_in_three_away?'/4天3戰':''}</span>
+      <span class="tag">主休 ${g.rest_home ?? '-'} 天${g.b2b_home?'(背靠背)':''}${g.four_in_three_home?'/4天3戰':''}</span>
+      <span class="tag">客主力傷 Out ${ai.out} / 疑 ${ai.q}</span>
+      <span class="tag">主主力傷 Out ${hi.out} / 疑 ${hi.q}</span>
+    </div>
+    <details data-id="inj_${gameKey(g)}" ${openIds.has('inj_'+gameKey(g))?'open':''} onToggle="toggleOpen('inj_${gameKey(g)}', this.open)">
+      <summary>查看傷病名單（* 為主力）</summary>
+      <div class="inj">客：${injAwayTxt}<br>主：${injHomeTxt}</div>
+    </details>
+    ${twInputBox(g)}
+  </div>`;
+}
+
+function judgeMarket(pick, line, res){
+  if(!pick || pick === '觀望') return null;
+  if(!res || res.hs === undefined || res.hs === null) return null;
+  if(res.market !== 'ml' && (line === null || line === undefined)) return null;
+  const hs = Number(res.hs), as = Number(res.as), total = hs + as, margin = hs - as;
+  if(res.market === 'ou'){ const ln = Number(line); if(total === ln) return 'push'; if(pick === '大') return total > ln; if(pick === '小') return total < ln; }
+  if(res.market === 'spread'){ const ln = Number(line), marketMargin = -ln; if(margin === marketMargin) return 'push'; if(pick === '主') return margin > marketMargin; if(pick === '客') return margin < marketMargin; }
+  if(res.market === 'ml'){ const winner = margin > 0 ? '主' : '客'; return pick === winner; }
+  return null;
+}
+function snapshotResultPill(val, label){
+  if(val === true) return pill(`${label}：中`, 'hit');
+  if(val === false) return pill(`${label}：沒中`, 'miss');
+  if(val === 'push') return pill(`${label}：走盤`, 'push');
+  return pill(`${label}：待結算`, 'watch');
+}
+function hitPill(val, label){
+  if(val === true) return pill(`${label}：中`, 'hit');
+  if(val === false) return pill(`${label}：沒中`, 'miss');
+  if(val === 'push') return pill(`${label}：走盤`, 'push');
+  return pill(`${label}：觀望`, 'watch');
+}
+
+function recordRow(r, isBacktest){
+  let pills = '';
+  if(r.spread_pick==='主'||r.spread_pick==='客') pills += pill(`讓分：${r.spread_pick}`,'spread') + hitPill(r.spread_hit, '讓分');
+  if(r.ou_pick==='大'||r.ou_pick==='小') pills += pill(`大小：${r.ou_pick}`, r.ou_pick==='大'?'big':'small') + hitPill(r.ou_hit, '大小');
+  if(r.win_pick==='主'||r.win_pick==='客') pills += pill(`基礎：${r.win_pick}`,'watch') + hitPill(r.win_hit, '基礎');
+  const actualTxt = r.hs !== undefined && r.hs !== null ? `實際：${r.away} ${r.as} - ${r.hs} ${r.home}（${r.actual_winner}勝，總分 ${r.actual_total}）` : '等待賽果';
+  const tag = isBacktest ? '<span class="tag">近30天回測</span>' : '<span class="tag">雲端國際盤</span>';
+  return `<div class="row-card">
+    <div class="row-top"><span>${r.away} @ ${r.home}</span><span class="time">${r.date} ${tag}</span></div>
+    <div class="picks">${pills || pill('雲端觀望','watch')}</div>
+    <div class="row-line">主勝率 ${pct(r.prob)}｜預測分差 ${signed1(r.pred_margin)}｜預測總分 ${fixed1(r.pred_total)}${r.ou_line ? `｜盤口 ${r.ou_line}` : ''}<br>${actualTxt}</div>
+  </div>`;
+}
+
+function getResMap(data){
+  const resById = {}, resByMatch = {};
+  (data.live_records || []).forEach(r => { if(r.id) resById[String(r.id)] = r; resByMatch[(r.ts||'')+'|'+r.away+'|'+r.home] = r; });
+  (data.backtest_details || []).forEach(r => { const mk = (r.ts||'')+'|'+r.away+'|'+r.home; if(!resByMatch[mk]) resByMatch[mk] = r; });
+  return { resById, resByMatch };
+}
+function snapshotsForFilter(dateFilter){
+  const all = Object.values(snapshots);
+  if(!dateFilter || dateFilter === 'ALL') return all;
+  return all.filter(s => snapDateKey(s) === dateFilter);
+}
+function computeLocalStats(data){
+  const { resById, resByMatch } = getResMap(data);
+  const selected = snapshotsForFilter(snapDateFilter);
+  const st = { total:0, completed:0, spread:{hit:0,miss:0,push:0,pending:0}, ou:{hit:0,miss:0,push:0,pending:0}, ml:{hit:0,miss:0,push:0,pending:0} };
+  selected.forEach(s => {
+    st.total++;
+    const res = resById[String(s.id)] || resByMatch[(s.ts||'')+'|'+s.away+'|'+s.home] || null;
+    const hasRes = res && res.hs !== undefined && res.hs !== null;
+    if(hasRes) st.completed++;
+    if(s.eff_spread_pick === '主' || s.eff_spread_pick === '客'){
+      if(!hasRes) st.spread.pending++;
+      else { const v = judgeMarket(s.eff_spread_pick, s.eff_spread, { ...res, market:'spread' }); if(v===true) st.spread.hit++; else if(v===false) st.spread.miss++; else if(v==='push') st.spread.push++; else st.spread.pending++; }
+    }
+    if(s.eff_ou_pick === '大' || s.eff_ou_pick === '小'){
+      if(!hasRes) st.ou.pending++;
+      else { const v = judgeMarket(s.eff_ou_pick, s.eff_ou, { ...res, market:'ou' }); if(v===true) st.ou.hit++; else if(v===false) st.ou.miss++; else if(v==='push') st.ou.push++; else st.ou.pending++; }
+    }
+    if(s.eff_ml_pick === '主' || s.eff_ml_pick === '客'){
+      if(!hasRes) st.ml.pending++;
+      else { const v = judgeMarket(s.eff_ml_pick, null, { ...res, market:'ml' }); if(v===true) st.ml.hit++; else if(v===false) st.ml.miss++; else st.ml.pending++; }
+    }
+  });
+  return st;
+}
+function fmtStat(obj){
+  const decided = obj.hit + obj.miss;
+  if(decided === 0) return '尚無結算';
+  const rate = (obj.hit / decided * 100).toFixed(1);
+  return `${obj.hit} / ${decided}（${rate}%）` + (obj.push ? `，走盤 ${obj.push}` : '');
+}
+window.setSnapDate = function(d){ snapDateFilter = d; renderAll(); };
+window.setSnapMarket = function(m){ snapMarketFilter = m; renderAll(); };
+
+function snapCard(s, res, marketFilter){
+  const actual = res && res.hs !== undefined && res.hs !== null
+    ? `實際：${s.away} ${res.as} - ${res.hs} ${s.home}（${res.actual_winner || (Number(res.hs)>Number(res.as)?'主':'客')}勝，總分 ${res.actual_total ?? (Number(res.hs)+Number(res.as))}）` : '等待賽果';
+  let pills = '';
+  const showAll = (marketFilter === 'ALL');
+  const showSpread = showAll || marketFilter === 'spread';
+  const showOu = showAll || marketFilter === 'ou';
+  const showMl = showAll || marketFilter === 'ml';
+  if(showSpread && s.eff_spread_pick !== '觀望'){
+    const hit = judgeMarket(s.eff_spread_pick, s.eff_spread, { ...res, market:'spread' });
+    let spTxt = '';
+    if(s.eff_spread !== null && s.eff_spread !== undefined && s.eff_spread !== ''){
+      const sp = Number(s.eff_spread);
+      spTxt = s.eff_spread_pick === '主' ? `主 ${s.home} ${sp>0?'+':''}${sp}` : `客 ${s.away} ${(-sp)>0?'+':''}${-sp}`;
+    } else { spTxt = s.eff_spread_pick === '主' ? `主 ${s.home}` : `客 ${s.away}`; }
+    pills += pill(`讓分：${spTxt}`, 'spread') + snapshotResultPill(hit, '讓分');
+  }
+  if(showOu && s.eff_ou_pick !== '觀望'){
+    const hit = judgeMarket(s.eff_ou_pick, s.eff_ou, { ...res, market:'ou' });
+    pills += pill(`大小：${s.eff_ou_pick} ${s.eff_ou??''}`, s.eff_ou_pick==='大'?'big':'small') + snapshotResultPill(hit, '大小');
+  }
+  if(showMl && s.eff_ml_pick !== '觀望'){
+    const hit = judgeMarket(s.eff_ml_pick, null, { ...res, market:'ml' });
+    const teamName = s.eff_ml_pick === '主' ? s.home : s.away;
+    pills += pill(`獨贏：${teamName}`, s.eff_ml_pick==='主'?'home':'away') + snapshotResultPill(hit, '獨贏');
+  }
+  if(!pills) pills = pill('此市場無方向','watch');
+  return `<div class="row-card">
+    <div class="row-top"><span>${s.away} @ ${s.home}</span><span class="time">${s.date}</span></div>
+    <div class="picks">${pills}</div>
+    <div class="row-line">台彩盤口：讓分 ${s.eff_spread??'-'}｜總分 ${s.eff_ou??'-'}｜主賠 ${s.eff_home_dec??'-'} / 客賠 ${s.eff_away_dec??'-'}<br>${actual}</div>
+  </div>`;
+}
+
+function renderLocalSnapshots(data){
+  const box = document.getElementById('localSnapList'); if(!box) return;
+  const { resById, resByMatch } = getResMap(data);
+  const list = Object.values(snapshots).sort((a,b)=>(a.ts||'').localeCompare(b.ts||''));
+  if(!list.length){ box.innerHTML = `<div class="sec">📱 本機台彩決策記錄</div><div class="empty">尚無本機快照。請填台彩或按上方「一鍵全部建立快照」。</div>`; return; }
+  const datesSet = new Set();
+  list.forEach(s => { const d = snapDateKey(s); if(d) datesSet.add(d); });
+  const dates = Array.from(datesSet).sort((a,b)=>b.localeCompare(a));
+  if(!snapDateFilter || (snapDateFilter !== 'ALL' && !dates.includes(snapDateFilter))){ snapDateFilter = dates[0] || 'ALL'; }
+  const byDate = snapDateFilter === 'ALL' ? list : list.filter(s => snapDateKey(s) === snapDateFilter);
+  const filtered = byDate.filter(s => {
+    if(snapMarketFilter === 'spread') return s.eff_spread_pick === '主' || s.eff_spread_pick === '客';
+    if(snapMarketFilter === 'ou') return s.eff_ou_pick === '大' || s.eff_ou_pick === '小';
+    if(snapMarketFilter === 'ml') return s.eff_ml_pick === '主' || s.eff_ml_pick === '客';
+    return true;
+  });
+  const selectHtml = `<select class="date-select" onchange="setSnapDate(this.value)">
+    <option value="ALL" ${snapDateFilter==='ALL'?'selected':''}>全部日期 (${list.length})</option>
+    ${dates.map(d => { const cnt = list.filter(s => snapDateKey(s) === d).length; return `<option value="${d}" ${snapDateFilter===d?'selected':''}>${d} (${cnt} 場)</option>`; }).join('')}
+  </select>`;
+  const tabsHtml = `<div class="date-tabs">
+    <button class="date-tab ${snapDateFilter==='ALL'?'active':''}" onclick="setSnapDate('ALL')">全部 (${list.length})</button>
+    ${dates.map(d => { const cnt = list.filter(s => snapDateKey(s) === d).length; return `<button class="date-tab ${snapDateFilter===d?'active':''}" onclick="setSnapDate('${d}')">${d} (${cnt})</button>`; }).join('')}
+  </div>`;
+  const marketBarHtml = `<div class="market-bar">
+    <button class="market-btn ${snapMarketFilter==='ALL'?'active':''}" onclick="setSnapMarket('ALL')">全部項目</button>
+    <button class="market-btn ${snapMarketFilter==='spread'?'active':''}" onclick="setSnapMarket('spread')">讓分</button>
+    <button class="market-btn ${snapMarketFilter==='ou'?'active':''}" onclick="setSnapMarket('ou')">大小分</button>
+    <button class="market-btn ${snapMarketFilter==='ml'?'active':''}" onclick="setSnapMarket('ml')">獨贏</button>
+  </div>`;
+  let contentHtml = '';
+  if(snapDateFilter === 'ALL'){
+    const capped = filtered.slice(0, 100);
+    const groups = {};
+    capped.forEach(s => { const d = snapDateKey(s); if(!groups[d]) groups[d] = []; groups[d].push(s); });
+    const groupDates = Object.keys(groups).sort((a,b)=>b.localeCompare(a));
+    contentHtml = groupDates.map(d => {
+      const gs = groups[d].sort((a,b)=>(a.ts||'').localeCompare(b.ts||''));
+      return `<div class="day-group-title">📅 ${d}（${gs.length} 場）</div>` + gs.map(s => { const res = resById[String(s.id)] || resByMatch[(s.ts||'')+'|'+s.away+'|'+s.home] || null; return snapCard(s, res, snapMarketFilter); }).join('');
+    }).join('');
+    if(filtered.length > 100) contentHtml += `<div class="empty">僅顯示最近 100 場；其餘請用上方日期選單查看。</div>`;
+  } else {
+    const sorted = filtered.slice().sort((a,b)=>(a.ts||'').localeCompare(b.ts||''));
+    contentHtml = sorted.map(s => { const res = resById[String(s.id)] || resByMatch[(s.ts||'')+'|'+s.away+'|'+s.home] || null; return snapCard(s, res, snapMarketFilter); }).join('');
+    if(!sorted.length) contentHtml = `<div class="empty">這天沒有符合「${snapMarketFilter==='spread'?'讓分':snapMarketFilter==='ou'?'大小分':snapMarketFilter==='ml'?'獨贏':'全部'}」的快照。</div>`;
+  }
+  box.innerHTML = `<div class="sec">📱 本機台彩決策記錄</div>
+    <div class="date-bar">${selectHtml}${tabsHtml}</div>
+    ${marketBarHtml}
+    <div class="banner-info">目前顯示：<b>${snapDateFilter === 'ALL' ? '全部日期' : snapDateFilter}</b>｜市場：<b>${snapMarketFilter==='spread'?'讓分':snapMarketFilter==='ou'?'大小分':snapMarketFilter==='ml'?'獨贏':'全部項目'}</b>（${filtered.length} 場），同天內依開賽時間由早到晚排序。</div>
+    ${contentHtml}`;
+}
+
+function statBox(title, val, sig){
+  const warn = (sig !== undefined && sig > 0 && sig < 20) ? `<div class="note">樣本不足（<20）</div>` : '';
+  return `<div class="sum-box"><div class="t">${title}</div><div class="v">${val}</div>${warn}</div>`;
+}
+
+function buildConclusionGroup(title, games){
+  const buy = games.filter(g => g.eff_manual && g.posEvs.length > 0).sort((a,b)=> (b.posEvs[0]?.ev||0) - (a.posEvs[0]?.ev||0));
+  const manualNo = games.filter(g => g.eff_manual && !g.posEvs.length).sort((a,b)=> (b.bestEv?.ev||-9) - (a.bestEv?.ev||-9));
+  const base = games.filter(g => !g.eff_manual && g.basePick).sort((a,b)=> Math.abs(b.basePick.diff) - Math.abs(a.basePick.diff));
+  let html = `<div style="font-size:14px;font-weight:800;margin:10px 0 4px">${title}</div>`;
+  if(buy.length){
+    html += `<div style="font-size:12.5px;color:#15803d;font-weight:800;margin:4px 0 6px">✅ 台彩正EV可買</div>`;
+    buy.slice(0,5).forEach(g => { const best = g.posEvs[0]; html += `<div class="rec-item">✅ ${g.away} @ ${g.home}（${g.date}）→ <span style="color:#15803d">${best.text}（${evText(best.ev)}）</span><small>已填台彩賠率，抽水後仍有正EV；最高 EV 市場如上。</small></div>`; });
+  } else { html += `<div class="rec-item" style="background:#f3f4f6;border-color:#e5e7eb">🛑 此區間沒有台彩正EV場次，建議空手。</div>`; }
+  if(manualNo.length){
+    html += `<div style="font-size:12.5px;color:#92400e;font-weight:800;margin:10px 0 6px">📉 已填台彩，但抽水後無正EV（不建議下注）</div>`;
+    manualNo.slice(0,4).forEach(g => { const best = g.bestEv; const bestTxt = best ? `最高：${best.label} ${evText(best.ev)}` : '賠率未填齊'; html += `<div class="info-item"><b>${g.away} @ ${g.home}</b>（${g.date}）→ 已填台彩，但無正EV（${bestTxt}）</div>`; });
+  }
+  if(base.length){
+    html += `<div style="font-size:12.5px;color:#1e40af;font-weight:800;margin:10px 0 6px">🔹 尚未填台彩，僅國際盤基礎方向</div>`;
+    base.slice(0,5).forEach(g => { html += `<div class="base-item">🔹 ${g.away} @ ${g.home}（${g.date}）→ 基礎方向：${g.basePick.text}<small>尚未填台彩賠率，只能用國際盤看方向；請填台彩賠率確認是否有正EV。</small></div>`; });
+  }
+  return html;
+}
+
+function renderAll(){
+  if(!DATA) return;
+  const data = DATA, now = Date.now(), bt = data.backtest || {};
+  ensureSnapDateFilter();
+  renderSyncPanel();
+  document.getElementById('backtest').innerHTML =
+    `雲端國際盤參考回測：基礎獨贏 ${bt.win_sig||0} 場（${bt.win_rate??'-'}%）｜` +
+    `讓分 ${bt.spread_sig?`${bt.spread_sig}場（${bt.spread_rate}%）`:'歷史無盤口'}｜` +
+    `大小 ${bt.ou_sig?`${bt.ou_sig}場（${bt.ou_rate}%）`:'歷史無盤口'}<br>` +
+    `<span style="color:#b45309">今日結論分為「6小時內立即可看」與「6小時後睡前下注」；填了台彩就以台彩 EV 為準（+2% 以上才列可買）。</span>`;
+  const evaluated = (data.games || []).map(evaluateGame);
+  const sleepCutoff = now + 6*3600*1000;
+  const activeGames = evaluated.filter(g => { const t = parseTS(g.ts); return t && t.getTime() > now; });
+  const cleanGames = activeGames.filter(g => !g.gtg_risk && !g.eff_anomaly);
+  const imminentGames = cleanGames.filter(g => parseTS(g.ts).getTime() <= sleepCutoff);
+  const sleepGames = cleanGames.filter(g => parseTS(g.ts).getTime() > sleepCutoff);
+  const topKeys = new Set();
+  cleanGames.filter(g => g.eff_manual && g.posEvs.length > 0).forEach(g => topKeys.add(gameKey(g)));
+  const excludedToday = evaluated.filter(g => g.day_tag==='今日' && (g.gtg_risk || g.eff_anomaly));
+  let conclusionHtml = `<div class="conclusion"><h2>🎯 今日結論：買哪個？（最多列 5 場）</h2>`;
+  conclusionHtml += buildConclusionGroup('🔥 立即可看（6 小時內未開打）', imminentGames);
+  conclusionHtml += buildConclusionGroup('🌙 睡前提前下注（6 小時後未開打）', sleepGames);
+  excludedToday.slice(0,4).forEach(g => { const reason = g.gtg_risk ? '主力成疑' : '模型與盤口差過大'; conclusionHtml += `<div class="warn-item">⚠️ 剔除：${g.away} @ ${g.home}（${reason}）</div>`; });
+  conclusionHtml += `</div>`;
+  document.getElementById('conclusion').innerHTML = conclusionHtml;
+  const todayGames = evaluated.filter(g => g.day_tag === '今日').sort((a,b)=>(a.ts||'').localeCompare(b.ts||''));
+  const tomorrowGames = evaluated.filter(g => g.day_tag !== '今日').sort((a,b)=>(a.ts||'').localeCompare(b.ts||''));
+  const todayDateText = todayGames.length ? todayGames[0].tw_date : '';
+  const tomorrowDateText = tomorrowGames.length ? tomorrowGames[0].tw_date : '';
+  document.getElementById('todaySec').innerHTML = `<div class="sec">📅 今日賽事 ${todayDateText ? `（${todayDateText}）` : ''}</div>` + (todayGames.length ? todayGames.map(g=>card(g, topKeys.has(gameKey(g)))).join('') : '<div class="empty">今日已無未開打賽事</div>');
+  document.getElementById('tomorrowSec').innerHTML = `<div class="sec">📅 明日賽事 ${tomorrowDateText ? `（${tomorrowDateText}）` : ''}</div>` + (tomorrowGames.length ? tomorrowGames.map(g=>card(g, topKeys.has(gameKey(g)))).join('') : '<div class="empty">明日暫無賽事</div>');
+  const local = computeLocalStats(data);
+  const scopeLabel = snapDateFilter === 'ALL' ? '全部日期' : snapDateFilter;
+  const cards = [
+    statBox(`本機快照（${scopeLabel}）`, `${local.total} 場（已結算 ${local.completed}）`),
+    statBox(`本機｜讓分（${scopeLabel}）`, fmtStat(local.spread), local.spread.hit + local.spread.miss),
+    statBox(`本機｜大小分（${scopeLabel}）`, fmtStat(local.ou), local.ou.hit + local.ou.miss),
+    statBox(`本機｜獨贏（${scopeLabel}）`, fmtStat(local.ml), local.ml.hit + local.ml.miss),
+    statBox('雲端｜基礎獨贏', bt.win_sig ? `${bt.win_hit} / ${bt.win_sig}（${bt.win_rate}%）` : '無', bt.win_sig),
+    statBox('雲端｜讓分', bt.spread_sig ? `${bt.spread_hit} / ${bt.spread_sig}（${bt.spread_rate}%）` : '歷史無盤口', bt.spread_sig),
+    statBox('雲端｜大小分', bt.ou_sig ? `${bt.ou_hit} / ${bt.ou_sig}（${bt.ou_rate}%）` : '歷史無盤口', bt.ou_sig)
+  ];
+  document.getElementById('historySummary').innerHTML = cards.join('');
+  renderLocalSnapshots(data);
+  const liveRecords = data.live_records || [];
+  document.getElementById('liveList').innerHTML = `<div class="sec">☁️ 雲端國際盤記錄（只算國際盤有方向場次）</div>` + (liveRecords.length ? liveRecords.map(r=>recordRow(r,false)).join('') : '<div class="empty">尚無已完賽雲端記錄</div>');
+  const btDetails = data.backtest_details || [];
+  document.getElementById('btList').innerHTML = `<div class="sec">📊 近 30 天回測明細</div>` + (btDetails.length ? btDetails.map(r=>recordRow(r,true)).join('') : '<div class="empty">近 30 天無回測明細</div>');
+}
+
+async function load(){
+  const btn = document.getElementById('refreshBtn'), upd = document.getElementById('updated');
+  if(btn){ btn.disabled = true; btn.textContent = '更新中...'; }
+  upd.textContent = '正在載入最新資料...';
+  try{
+    const res = await fetch('data.json?t=' + Date.now(), { cache: 'no-store' });
+    DATA = await res.json();
+    upd.textContent = '資料時間：' + formatTWTime(DATA.updated) + '（台北）';
+    renderAll();
+    autoPull();
+  }catch(e){ upd.textContent = '載入失敗，請稍後再按一次'; }
+  finally{ if(btn){ btn.disabled = false; btn.textContent = '重新整理'; } }
+}
+load();
+</script>
+</body>
+</html>
