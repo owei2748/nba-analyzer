@@ -84,8 +84,9 @@ summary{cursor:pointer;font-size:12px;font-weight:700;color:var(--blue)}
 .info-item{padding:6px 10px;border-radius:10px;background:#fffbeb;border:1px solid #fde68a;margin-bottom:6px;font-size:12.5px;color:#92400e}
 .base-item{padding:8px 10px;border-radius:10px;background:#eff6ff;border:1px solid #bfdbfe;margin-bottom:8px;font-size:13.5px;font-weight:700;color:#1e40af}
 .base-item small{display:block;font-weight:400;color:#4b5563;margin-top:3px;font-size:12px}
-.date-bar{display:flex;gap:8px;align-items:center;margin:8px 0 6px;flex-wrap:wrap}
-.date-input{flex:0 0 auto;padding:6px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;background:#fff;font-weight:700;color:#0f172a}
+.date-bar{display:flex;gap:6px;align-items:center;margin:8px 0 6px;flex-wrap:wrap}
+.day-pill{border:1px solid #cbd5e1;background:#fff;color:#334155;font-weight:700;font-size:13px;padding:6px 12px;border-radius:8px;cursor:pointer;white-space:nowrap}
+.day-pill.active{background:#facc15;color:#111827;border-color:#eab308}
 .date-tab{white-space:nowrap;flex:0 0 auto;border:1px solid #cbd5e1;background:#fff;color:#334155;font-weight:700;font-size:13px;padding:6px 12px;border-radius:999px;cursor:pointer}
 .date-tab.active{background:var(--blue);color:#fff;border-color:var(--blue)}
 .day-group-title{font-size:13.5px;font-weight:800;margin:14px 0 6px;color:#1f2937}
@@ -95,6 +96,10 @@ summary{cursor:pointer;font-size:12px;font-weight:700;color:var(--blue)}
 .sync-box{background:#fefce8;border:1px solid #fde68a;border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:12.5px}
 .sync-box input{width:100%;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;margin-top:4px}
 .sync-box .row{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.more-panel{margin:6px 0 10px;padding:10px;border:1px solid #cbd5e1;border-radius:12px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.more-panel .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.more-dates{display:flex;gap:6px;flex-wrap:wrap}
+.date-input{padding:6px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;background:#fff;font-weight:700;color:#0f172a}
 </style>
 </head>
 <body>
@@ -146,6 +151,7 @@ let snapshots = {};
 let openIds = new Set();
 let snapDateFilter = null;
 let snapMarketFilter = 'ALL';
+let showMoreDates = false;
 
 try { overrides = JSON.parse(localStorage.getItem(LS_KEY) || '{}') || {}; } catch(e){ overrides = {}; }
 try { snapshots = JSON.parse(localStorage.getItem(SNAP_KEY) || '{}') || {}; } catch(e){ snapshots = {}; }
@@ -180,6 +186,27 @@ function round1(x){ return Math.round(x*10)/10; }
 function getOv(g){ return overrides[gameKey(g)] || {}; }
 function numOrNull(v){ if(v===undefined||v===null||v==='') return null; const n=Number(v); return isNaN(n)?null:n; }
 
+function getTWTodayKey(){
+  const now = new Date();
+  const twMs = now.getTime() + (now.getTimezoneOffset() * 60000) + 8 * 3600000;
+  const dt = new Date(twMs);
+  return `${dt.getFullYear()}${String(dt.getMonth()+1).padStart(2,'0')}${String(dt.getDate()).padStart(2,'0')}`;
+}
+function shiftDateKey(key, delta){
+  const y = Number(key.slice(0,4));
+  const m = Number(key.slice(4,6)) - 1;
+  const d = Number(key.slice(6,8));
+  const dt = new Date(Date.UTC(y, m, d + delta));
+  return `${dt.getUTCFullYear()}${String(dt.getUTCMonth()+1).padStart(2,'0')}${String(dt.getUTCDate()).padStart(2,'0')}`;
+}
+function dateKeyWeekday(key){
+  const y = Number(key.slice(0,4));
+  const m = Number(key.slice(4,6)) - 1;
+  const d = Number(key.slice(6,8));
+  const dt = new Date(Date.UTC(y, m, d));
+  return ['日','一','二','三','四','五','六'][dt.getUTCDay()];
+}
+
 function snapDateKey(s){
   if(s.ts && s.ts.length >= 8) return s.ts.slice(0,8);
   if(s.date){
@@ -196,13 +223,15 @@ function snapDateDisplay(key){
   return `${key.slice(4,6)}/${key.slice(6,8)}`;
 }
 function ensureSnapDateFilter(){
-  const list = Object.values(snapshots);
-  if(!list.length){ snapDateFilter = 'ALL'; return; }
-  const datesSet = new Set();
-  list.forEach(s => { const d = snapDateKey(s); if(d) datesSet.add(d); });
-  const dates = Array.from(datesSet).sort((a,b)=>b.localeCompare(a));
-  if(!snapDateFilter || (snapDateFilter !== 'ALL' && !dates.includes(snapDateFilter))){
-    snapDateFilter = dates[0] || 'ALL';
+  if(!snapDateFilter || (snapDateFilter !== 'ALL' && !/^\d{8}$/.test(snapDateFilter))){
+    const todayKey = getTWTodayKey();
+    const list = Object.values(snapshots);
+    const hasToday = list.some(s => snapDateKey(s) === todayKey);
+    if(hasToday) snapDateFilter = todayKey;
+    else {
+      const dates = Array.from(new Set(list.map(s => snapDateKey(s)).filter(Boolean))).sort((a,b)=>b.localeCompare(a));
+      snapDateFilter = dates[0] || todayKey;
+    }
   }
 }
 
@@ -650,12 +679,14 @@ function fmtStat(obj){
   const rate = (obj.hit / decided * 100).toFixed(1);
   return `${obj.hit} / ${decided}（${rate}%）` + (obj.push ? `，走盤 ${obj.push}` : '');
 }
-window.setSnapDate = function(d){ snapDateFilter = d; renderAll(); };
+window.setSnapDate = function(d){ snapDateFilter = d; showMoreDates = false; renderAll(); };
 window.setSnapDateFromInput = function(val){
   if(!val){ snapDateFilter = 'ALL'; }
   else { snapDateFilter = val.replace(/-/g,''); }
+  showMoreDates = false;
   renderAll();
 };
+window.toggleMoreDates = function(){ showMoreDates = !showMoreDates; renderAll(); };
 window.setSnapMarket = function(m){ snapMarketFilter = m; renderAll(); };
 
 function snapCard(s, res, marketFilter){
@@ -696,14 +727,56 @@ function renderLocalSnapshots(data){
   const box = document.getElementById('localSnapList'); if(!box) return;
   const { resById, resByMatch } = getResMap(data);
   const list = Object.values(snapshots).sort((a,b)=>(a.ts||'').localeCompare(b.ts||''));
-  if(!list.length){ box.innerHTML = `<div class="sec">📱 本機台彩決策記錄</div><div class="empty">尚無本機快照。請填台彩或按上方「一鍵全部建立快照」。</div>`; return; }
+  if(!list.length){
+    box.innerHTML = `<div class="sec">📱 本機台彩決策記錄</div><div class="empty">尚無本機快照。請填台彩或按上方「一鍵全部建立快照」。</div>`;
+    return;
+  }
+
+  const todayKey = getTWTodayKey();
+  const yestKey = shiftDateKey(todayKey, -1);
+  const tmrwKey = shiftDateKey(todayKey, 1);
+
+  ensureSnapDateFilter();
 
   const datesSet = new Set();
   list.forEach(s => { const d = snapDateKey(s); if(d) datesSet.add(d); });
   const dates = Array.from(datesSet).sort((a,b)=>b.localeCompare(a));
 
-  if(!snapDateFilter || (snapDateFilter !== 'ALL' && !dates.includes(snapDateFilter))){
-    snapDateFilter = dates[0] || 'ALL';
+  const isCustomDate = snapDateFilter !== 'ALL' && snapDateFilter !== yestKey && snapDateFilter !== todayKey && snapDateFilter !== tmrwKey;
+
+  const dayBtn = (key) => {
+    const label = `${snapDateDisplay(key)} ${dateKeyWeekday(key)}`;
+    const active = snapDateFilter === key ? 'active' : '';
+    return `<button class="day-pill ${active}" onclick="setSnapDate('${key}')">${label}</button>`;
+  };
+
+  const moreLabel = isCustomDate ? `${snapDateDisplay(snapDateFilter)} ${dateKeyWeekday(snapDateFilter)} ▼` : '更多 ▼';
+  const dateBarHtml = `<div class="date-bar">
+    <button class="date-tab ${snapDateFilter==='ALL'?'active':''}" onclick="setSnapDate('ALL')">全部 (${list.length})</button>
+    ${dayBtn(yestKey)}
+    ${dayBtn(todayKey)}
+    ${dayBtn(tmrwKey)}
+    <button class="day-pill ${isCustomDate?'active':''}" onclick="toggleMoreDates()">${moreLabel}</button>
+  </div>`;
+
+  let morePanelHtml = '';
+  if(showMoreDates){
+    const inputVal = (snapDateFilter === 'ALL' || !/^\d{8}$/.test(snapDateFilter))
+      ? ''
+      : `${snapDateFilter.slice(0,4)}-${snapDateFilter.slice(4,6)}-${snapDateFilter.slice(6,8)}`;
+    const quickDatesHtml = dates.map(d => {
+      const cnt = list.filter(s => snapDateKey(s) === d).length;
+      const active = snapDateFilter === d ? 'active' : '';
+      return `<button class="date-tab ${active}" onclick="setSnapDate('${d}')">${snapDateDisplay(d)} (${cnt})</button>`;
+    }).join('');
+    morePanelHtml = `<div class="more-panel">
+      <div class="row">
+        <span style="font-size:12px;font-weight:700">選擇日期：</span>
+        <input type="date" class="date-input" value="${inputVal}" onchange="setSnapDateFromInput(this.value)">
+      </div>
+      <div style="font-size:12px;color:#475569;margin-bottom:4px">有紀錄的日期：</div>
+      <div class="more-dates">${quickDatesHtml || '<span style="font-size:12px;color:#94a3b8">無</span>'}</div>
+    </div>`;
   }
 
   const byDate = snapDateFilter === 'ALL' ? list : list.filter(s => snapDateKey(s) === snapDateFilter);
@@ -713,12 +786,6 @@ function renderLocalSnapshots(data){
     if(snapMarketFilter === 'ml') return s.eff_ml_pick === '主' || s.eff_ml_pick === '客';
     return true;
   });
-
-  const dateInputVal = snapDateFilter === 'ALL' ? '' : `${snapDateFilter.slice(0,4)}-${snapDateFilter.slice(4,6)}-${snapDateFilter.slice(6,8)}`;
-  const dateBarHtml = `<div class="date-bar">
-    <input type="date" class="date-input" value="${dateInputVal}" onchange="setSnapDateFromInput(this.value)">
-    <button class="date-tab ${snapDateFilter==='ALL'?'active':''}" onclick="setSnapDate('ALL')">全部 (${list.length})</button>
-  </div>`;
 
   const marketBarHtml = `<div class="market-bar">
     <button class="market-btn ${snapMarketFilter==='ALL'?'active':''}" onclick="setSnapMarket('ALL')">全部項目</button>
@@ -737,17 +804,21 @@ function renderLocalSnapshots(data){
       const gs = groups[d].sort((a,b)=>(a.ts||'').localeCompare(b.ts||''));
       return `<div class="day-group-title">📅 ${snapDateDisplay(d)}（${gs.length} 場）</div>` + gs.map(s => { const res = resById[String(s.id)] || resByMatch[(s.ts||'')+'|'+s.away+'|'+s.home] || null; return snapCard(s, res, snapMarketFilter); }).join('');
     }).join('');
-    if(filtered.length > 100) contentHtml += `<div class="empty">僅顯示最近 100 場；其餘請用上方日期選擇器查看。</div>`;
+    if(filtered.length > 100) contentHtml += `<div class="empty">僅顯示最近 100 場；其餘請用「更多」選擇日期查看。</div>`;
   } else {
     const sorted = filtered.slice().sort((a,b)=>(a.ts||'').localeCompare(b.ts||''));
     contentHtml = sorted.map(s => { const res = resById[String(s.id)] || resByMatch[(s.ts||'')+'|'+s.away+'|'+s.home] || null; return snapCard(s, res, snapMarketFilter); }).join('');
-    if(!sorted.length) contentHtml = `<div class="empty">這天沒有符合「${snapMarketFilter==='spread'?'讓分':snapMarketFilter==='ou'?'大小分':snapMarketFilter==='ml'?'獨贏':'全部'}」的快照。</div>`;
+    if(!sorted.length){
+      const marketName = snapMarketFilter==='spread'?'讓分':snapMarketFilter==='ou'?'大小分':snapMarketFilter==='ml'?'獨贏':'全部';
+      contentHtml = `<div class="empty">${snapDateDisplay(snapDateFilter)} 沒有符合「${marketName}」的快照。</div>`;
+    }
   }
 
   box.innerHTML = `<div class="sec">📱 本機台彩決策記錄</div>
     ${dateBarHtml}
+    ${morePanelHtml}
     ${marketBarHtml}
-    <div class="banner-info">目前顯示：<b>${snapDateFilter === 'ALL' ? '全部日期' : snapDateDisplay(snapDateFilter)}</b>｜市場：<b>${snapMarketFilter==='spread'?'讓分':snapMarketFilter==='ou'?'大小分':snapMarketFilter==='ml'?'獨贏':'全部項目'}</b>（${filtered.length} 場），同天內依開賽時間由早到晚排序。</div>
+    <div class="banner-info">目前顯示：<b>${snapDateFilter === 'ALL' ? '全部日期' : `${snapDateDisplay(snapDateFilter)} (${dateKeyWeekday(snapDateFilter)})`}</b>｜市場：<b>${snapMarketFilter==='spread'?'讓分':snapMarketFilter==='ou'?'大小分':snapMarketFilter==='ml'?'獨贏':'全部項目'}</b>（${filtered.length} 場），同天內依開賽時間由早到晚排序。</div>
     ${contentHtml}`;
 }
 
@@ -808,7 +879,7 @@ function renderAll(){
   document.getElementById('todaySec').innerHTML = `<div class="sec">📅 今日賽事 ${todayDateText ? `（${todayDateText}）` : ''}</div>` + (todayGames.length ? todayGames.map(g=>card(g, topKeys.has(gameKey(g)))).join('') : '<div class="empty">今日已無未開打賽事</div>');
   document.getElementById('tomorrowSec').innerHTML = `<div class="sec">📅 明日賽事 ${tomorrowDateText ? `（${tomorrowDateText}）` : ''}</div>` + (tomorrowGames.length ? tomorrowGames.map(g=>card(g, topKeys.has(gameKey(g)))).join('') : '<div class="empty">明日暫無賽事</div>');
   const local = computeLocalStats(data);
-  const scopeLabel = snapDateFilter === 'ALL' ? '全部日期' : snapDateDisplay(snapDateFilter);
+  const scopeLabel = snapDateFilter === 'ALL' ? '全部日期' : `${snapDateDisplay(snapDateFilter)} (${dateKeyWeekday(snapDateFilter)})`;
   const cards = [
     statBox(`本機快照（${scopeLabel}）`, `${local.total} 場（已結算 ${local.completed}）`),
     statBox(`本機｜讓分（${scopeLabel}）`, fmtStat(local.spread), local.spread.hit + local.spread.miss),
