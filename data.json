@@ -1,5 +1,5 @@
 {
-  "updated": "2027-01-01 13:39",
+  "updated": "2027-01-01 14:05",
   "games": [
     {
       "id": "401910235",
@@ -475,9 +475,9 @@
       "four_in_three_away": 0,
       "prob": 0.8856,
       "pred_margin": 13.3,
-      "pred_total": 223.7,
-      "ou_line": 221.5,
-      "diff": 2.2,
+      "pred_total": 223.1,
+      "ou_line": 220.5,
+      "diff": 2.6,
       "spread_line": -14.5,
       "spread_diff": -1.2,
       "home_dec": null,
@@ -485,14 +485,14 @@
       "home_imp": null,
       "away_imp": null,
       "win_pick": "觀望",
-      "ou_pick": "觀望",
+      "ou_pick": "大",
       "spread_pick": "觀望",
       "spread_text": "",
       "ml_pick": "觀望",
       "ml_edge": null,
       "gtg_risk": false,
       "anomaly": false,
-      "score": 0.0
+      "score": 1.88
     },
     {
       "id": "401910240",
@@ -594,7 +594,30 @@
       "score": 0.0
     }
   ],
-  "top_picks": [],
+  "top_picks": [
+    {
+      "id": "401910239",
+      "date": "01/02 09:30",
+      "ts": "202701020930",
+      "away": "獨行俠",
+      "home": "火箭",
+      "prob": 0.8856,
+      "pred_margin": 13.3,
+      "pred_total": 223.1,
+      "ou_line": 220.5,
+      "ou_diff": 2.6,
+      "spread_line": -14.5,
+      "spread_diff": -1.2,
+      "home_dec": null,
+      "away_dec": null,
+      "market": "大小分",
+      "pick": "大",
+      "line_text": "220.5（差 +2.6）",
+      "edge": 2.6,
+      "confidence_score": 1.88,
+      "anomaly": false
+    }
+  ],
   "watch_picks": [],
   "backtest": {
     "win_sig": 125,
